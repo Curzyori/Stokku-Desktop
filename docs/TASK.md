@@ -65,9 +65,9 @@ Untuk mencegah konflik perubahan berkas pada git:
 ---
 
 ## Fase 2: Rencana Menuju Evaluasi UAS (P09-P16)
-> **Status: Bagian 4 s.d. 7 (kode aplikasi desktop, SQLite3, Role/PIN, Pandas CSV), Makalah Final (`TASK-2.11`), dan Poster A4 (`TASK-2.12b`) sudah selesai dan terverifikasi.**
+> **Status: Bagian 4 s.d. 7 (kode aplikasi desktop, SQLite3, Role/PIN, Pandas CSV), Makalah Final (`TASK-2.11`), Slide Final UAS (`TASK-2.12`), dan Poster A4 (`TASK-2.12b`) sudah selesai dan terverifikasi.**
 >
-> Sisa pekerjaan menuju UAS: `TASK-2.12` (Slide Presentasi Final UAS) dan `TASK-2.13` (Demonstrasi Akhir).
+> Sisa pekerjaan menuju UAS: `TASK-2.13` (Demonstrasi Akhir di hadapan Dosen Pengampu).
 
 ### Bagian 4: Modularisasi Fungsi dan Penanganan Eksepsi (P09, P10)
 - [x] TASK-2.1 (P09 - Fungsi Modular):
@@ -118,7 +118,7 @@ Untuk mencegah konflik perubahan berkas pada git:
     - Bab II: Pembahasan (Analisis Kebutuhan, Perancangan Database, Desain Antarmuka, dan Penjelasan Kode Program Sesuai Silabus P1-P10).
     - Bab III: Penutup (Kesimpulan dan Saran Pengembangan).
     - Daftar Pustaka dan Lampiran Cuplikan Kode Program serta Tangkapan Layar Aplikasi. (PIC: RENKYNA)
-- [ ] TASK-2.12 (Slide Presentasi PPT):
+- [x] TASK-2.12 (Slide Presentasi PPT):
   - Penyusunan materi presentasi PowerPoint (.pptx dan .pdf) di folder `docs/presentasi/`:
     - Slide 1: Judul Proyek dan Anggota Kelompok.
     - Slide 2: Latar Belakang Masalah Pengelolaan Stok.
