@@ -160,6 +160,15 @@ class DatabaseManager:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS pengaturan_aplikasi (
+                    kunci TEXT PRIMARY KEY,
+                    nilai TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
 
             conn.execute(
                 "INSERT OR IGNORE INTO pengaturan_akses (role, pin_hash, updated_at) VALUES (?, ?, ?)",
@@ -169,10 +178,21 @@ class DatabaseManager:
                 "INSERT OR IGNORE INTO pengaturan_akses (role, pin_hash, updated_at) VALUES (?, ?, ?)",
                 ("KARYAWAN", hash_pin(DEFAULT_PIN_KARYAWAN, "KARYAWAN"), sekarang),
             )
+            conn.execute(
+                "INSERT OR IGNORE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("nama_gudang", "Gudang UMKM", sekarang),
+            )
+            conn.execute(
+                "INSERT OR IGNORE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("nama_owner", "Pemilik Usaha", sekarang),
+            )
 
             if seed_awal:
+                sudah_inisialisasi = conn.execute(
+                    "SELECT nilai FROM pengaturan_aplikasi WHERE kunci = 'db_initialized'"
+                ).fetchone()
                 jumlah_barang = conn.execute("SELECT COUNT(*) FROM barang").fetchone()[0]
-                if jumlah_barang == 0:
+                if sudah_inisialisasi is None and jumlah_barang == 0:
                     for item in DATA_AWAL:
                         cur = conn.execute(
                             """
@@ -213,6 +233,11 @@ class DatabaseManager:
                                 sekarang,
                             ),
                         )
+                if sudah_inisialisasi is None:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                        ("db_initialized", "1", sekarang),
+                    )
             conn.commit()
 
     def get_semua_barang(self, kata_kunci: str = "") -> list[dict]:
@@ -347,6 +372,49 @@ class DatabaseManager:
         finally:
             conn.close()
 
+    def get_pengaturan(self, kunci: str, default: str = "") -> str:
+        """Mengambil nilai pengaturan aplikasi berdasarkan kunci."""
+        kunci_bersih = kunci.strip()
+        with self._buka_koneksi() as conn:
+            row = conn.execute(
+                "SELECT nilai FROM pengaturan_aplikasi WHERE kunci = ?",
+                (kunci_bersih,),
+            ).fetchone()
+            return str(row["nilai"]) if row else default
+
+    def set_pengaturan(self, kunci: str, nilai: str) -> None:
+        """Menyimpan atau memperbarui nilai pengaturan aplikasi."""
+        kunci_bersih = kunci.strip()
+        nilai_bersih = nilai.strip()
+        sekarang = _waktu_sekarang()
+        with self._buka_koneksi() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                (kunci_bersih, nilai_bersih, sekarang),
+            )
+            conn.commit()
+
+    def get_profil_gudang(self) -> dict[str, str]:
+        """Mengambil profil gudang (nama gudang dan nama owner)."""
+        return {
+            "nama_gudang": self.get_pengaturan("nama_gudang", "Gudang UMKM"),
+            "nama_owner": self.get_pengaturan("nama_owner", "Pemilik Usaha"),
+        }
+
+    def update_profil_gudang(self, nama_gudang: str, nama_owner: str) -> None:
+        """Memperbarui profil gudang (nama gudang dan nama owner)."""
+        sekarang = _waktu_sekarang()
+        with self._buka_koneksi() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("nama_gudang", nama_gudang.strip(), sekarang),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("nama_owner", nama_owner.strip(), sekarang),
+            )
+            conn.commit()
+
     def backup_database(self, path_tujuan: str | Path) -> Path:
         """Membuat salinan cadangan basis data secara konsisten memakai API backup SQLite."""
         tujuan = Path(path_tujuan)
@@ -392,6 +460,7 @@ class DatabaseManager:
             ) from err
         finally:
             src.close()
+        self.init_db(seed_awal=False)
 
     def hapus_barang(self, barang_id: int) -> bool:
         """Menghapus barang berdasarkan ID beserta riwayat terkait (cascade)."""
@@ -406,6 +475,49 @@ class DatabaseManager:
         finally:
             conn.close()
 
+    def get_pengaturan(self, kunci: str, default: str = "") -> str:
+        """Mengambil nilai pengaturan aplikasi berdasarkan kunci."""
+        kunci_bersih = kunci.strip()
+        with self._buka_koneksi() as conn:
+            row = conn.execute(
+                "SELECT nilai FROM pengaturan_aplikasi WHERE kunci = ?",
+                (kunci_bersih,),
+            ).fetchone()
+            return str(row["nilai"]) if row else default
+
+    def set_pengaturan(self, kunci: str, nilai: str) -> None:
+        """Menyimpan atau memperbarui nilai pengaturan aplikasi."""
+        kunci_bersih = kunci.strip()
+        nilai_bersih = nilai.strip()
+        sekarang = _waktu_sekarang()
+        with self._buka_koneksi() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                (kunci_bersih, nilai_bersih, sekarang),
+            )
+            conn.commit()
+
+    def get_profil_gudang(self) -> dict[str, str]:
+        """Mengambil profil gudang (nama gudang dan nama owner)."""
+        return {
+            "nama_gudang": self.get_pengaturan("nama_gudang", "Gudang UMKM"),
+            "nama_owner": self.get_pengaturan("nama_owner", "Pemilik Usaha"),
+        }
+
+    def update_profil_gudang(self, nama_gudang: str, nama_owner: str) -> None:
+        """Memperbarui profil gudang (nama gudang dan nama owner)."""
+        sekarang = _waktu_sekarang()
+        with self._buka_koneksi() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("nama_gudang", nama_gudang.strip(), sekarang),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("nama_owner", nama_owner.strip(), sekarang),
+            )
+            conn.commit()
+
     def backup_database(self, path_tujuan: str | Path) -> Path:
         """Membuat salinan cadangan basis data secara konsisten memakai API backup SQLite."""
         tujuan = Path(path_tujuan)
@@ -451,6 +563,7 @@ class DatabaseManager:
             ) from err
         finally:
             src.close()
+        self.init_db(seed_awal=False)
 
     def catat_mutasi(
         self,
@@ -581,6 +694,49 @@ class DatabaseManager:
         finally:
             conn.close()
 
+    def get_pengaturan(self, kunci: str, default: str = "") -> str:
+        """Mengambil nilai pengaturan aplikasi berdasarkan kunci."""
+        kunci_bersih = kunci.strip()
+        with self._buka_koneksi() as conn:
+            row = conn.execute(
+                "SELECT nilai FROM pengaturan_aplikasi WHERE kunci = ?",
+                (kunci_bersih,),
+            ).fetchone()
+            return str(row["nilai"]) if row else default
+
+    def set_pengaturan(self, kunci: str, nilai: str) -> None:
+        """Menyimpan atau memperbarui nilai pengaturan aplikasi."""
+        kunci_bersih = kunci.strip()
+        nilai_bersih = nilai.strip()
+        sekarang = _waktu_sekarang()
+        with self._buka_koneksi() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                (kunci_bersih, nilai_bersih, sekarang),
+            )
+            conn.commit()
+
+    def get_profil_gudang(self) -> dict[str, str]:
+        """Mengambil profil gudang (nama gudang dan nama owner)."""
+        return {
+            "nama_gudang": self.get_pengaturan("nama_gudang", "Gudang UMKM"),
+            "nama_owner": self.get_pengaturan("nama_owner", "Pemilik Usaha"),
+        }
+
+    def update_profil_gudang(self, nama_gudang: str, nama_owner: str) -> None:
+        """Memperbarui profil gudang (nama gudang dan nama owner)."""
+        sekarang = _waktu_sekarang()
+        with self._buka_koneksi() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("nama_gudang", nama_gudang.strip(), sekarang),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("nama_owner", nama_owner.strip(), sekarang),
+            )
+            conn.commit()
+
     def backup_database(self, path_tujuan: str | Path) -> Path:
         """Membuat salinan cadangan basis data secara konsisten memakai API backup SQLite."""
         tujuan = Path(path_tujuan)
@@ -626,3 +782,4 @@ class DatabaseManager:
             ) from err
         finally:
             src.close()
+        self.init_db(seed_awal=False)

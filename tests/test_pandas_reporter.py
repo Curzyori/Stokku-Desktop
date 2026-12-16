@@ -111,6 +111,26 @@ class TestPandasReporterFase2(unittest.TestCase):
         isi = csv_mutasi.read_text(encoding="utf-8-sig")
         self.assertIn("'=SUM(A1:A2)", isi)
 
+    def test_07_ekspor_csv_memuat_nama_gudang_dan_owner(self):
+        ok_profil, _ = self.service.ubah_profil_gudang(
+            ROLE_OWNER, "Gudang Maju", "Siti Aminah"
+        )
+        self.assertTrue(ok_profil)
+
+        csv_barang = Path(self._tmp_dir.name) / "stok_profil.csv"
+        ok_b, _ = self.reporter.ekspor_csv_barang(ROLE_OWNER, csv_barang)
+        self.assertTrue(ok_b)
+        isi_b = csv_barang.read_text(encoding="utf-8-sig")
+        self.assertIn("Nama Gudang,Gudang Maju", isi_b)
+        self.assertIn("Pemilik (Owner),Siti Aminah", isi_b)
+
+        csv_mutasi = Path(self._tmp_dir.name) / "mutasi_profil.csv"
+        ok_m, _ = self.reporter.ekspor_csv_mutasi(ROLE_OWNER, csv_mutasi)
+        self.assertTrue(ok_m)
+        isi_m = csv_mutasi.read_text(encoding="utf-8-sig")
+        self.assertIn("Nama Gudang,Gudang Maju", isi_m)
+        self.assertIn("Pemilik (Owner),Siti Aminah", isi_m)
+
 
 if __name__ == "__main__":
     unittest.main()

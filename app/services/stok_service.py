@@ -14,6 +14,7 @@ from app.services.validator import (
     validasi_data_barang,
     validasi_role,
     validasi_stok_keluar,
+    validasi_teks,
 )
 
 
@@ -195,6 +196,24 @@ class StokService:
         except (ValidationError, PermissionError, ValueError, sqlite3.Error, OSError) as err:
             return False, str(err)
 
+    def get_profil_gudang(self) -> dict[str, str]:
+        """Mengambil profil gudang (nama gudang dan nama owner)."""
+        return self.db.get_profil_gudang()
+
+    def ubah_profil_gudang(
+        self, role: str, nama_gudang: str, nama_owner: str
+    ) -> tuple[bool, str]:
+        """Memperbarui nama gudang dan nama pemilik (khusus Owner)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "kelola_profil")
+            gudang_bersih = validasi_teks(nama_gudang, "Nama gudang")
+            owner_bersih = validasi_teks(nama_owner, "Nama pemilik")
+            self.db.update_profil_gudang(gudang_bersih, owner_bersih)
+            return True, "Profil gudang berhasil diperbarui."
+        except (ValidationError, PermissionError, ValueError, sqlite3.Error) as err:
+            return False, str(err)
+
     def restore_database(self, role: str, path_sumber: str | Path) -> tuple[bool, str]:
         """Memulihkan basis data dari berkas cadangan (khusus Owner)."""
         try:
@@ -203,4 +222,22 @@ class StokService:
             self.db.restore_database(path_sumber)
             return True, "Basis data berhasil dipulihkan dari berkas cadangan."
         except (ValidationError, PermissionError, ValueError, sqlite3.Error, OSError) as err:
+            return False, str(err)
+
+    def get_profil_gudang(self) -> dict[str, str]:
+        """Mengambil profil gudang (nama gudang dan nama owner)."""
+        return self.db.get_profil_gudang()
+
+    def ubah_profil_gudang(
+        self, role: str, nama_gudang: str, nama_owner: str
+    ) -> tuple[bool, str]:
+        """Memperbarui nama gudang dan nama pemilik (khusus Owner)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "kelola_profil")
+            gudang_bersih = validasi_teks(nama_gudang, "Nama gudang")
+            owner_bersih = validasi_teks(nama_owner, "Nama pemilik")
+            self.db.update_profil_gudang(gudang_bersih, owner_bersih)
+            return True, "Profil gudang berhasil diperbarui."
+        except (ValidationError, PermissionError, ValueError, sqlite3.Error) as err:
             return False, str(err)
