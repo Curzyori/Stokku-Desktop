@@ -101,6 +101,16 @@ class TestPandasReporterFase2(unittest.TestCase):
         self.assertIn("Akses ditolak", msg_b)
         self.assertIn("Akses ditolak", msg_m)
 
+    def test_06_sanitasi_csv_formula_injection(self):
+        krt01 = self.db.get_barang_by_kode("KRT01")
+        self.service.transaksi_masuk(ROLE_KARYAWAN, krt01["id"], 1, "=SUM(A1:A2)")
+
+        csv_mutasi = Path(self._tmp_dir.name) / "mutasi_aman.csv"
+        ok, _ = self.reporter.ekspor_csv_mutasi(ROLE_OWNER, csv_mutasi)
+        self.assertTrue(ok)
+        isi = csv_mutasi.read_text(encoding="utf-8-sig")
+        self.assertIn("'=SUM(A1:A2)", isi)
+
 
 if __name__ == "__main__":
     unittest.main()

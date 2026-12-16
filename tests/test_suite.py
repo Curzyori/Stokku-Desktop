@@ -35,7 +35,7 @@ class TestFase2BackendSuite(unittest.TestCase):
         self._tmp_dir.cleanup()
 
     def test_01_inisialisasi_db_dan_idempoten(self):
-        with self.db.get_connection() as conn:
+        with self.db._buka_koneksi() as conn:
             tabel = {
                 row["name"]
                 for row in conn.execute(
@@ -239,6 +239,30 @@ class TestFase2BackendSuite(unittest.TestCase):
         self.assertEqual(ringkas["total_unit"], 29)
         self.assertEqual(ringkas["total_kritis"], 1)
         self.assertEqual(ringkas["total_aset"], 482500)
+
+    def test_07_hash_pbkdf2_dan_rate_limit_pin(self):
+        hash_owner = self.db.get_pin_hash(ROLE_OWNER)
+        hash_karyawan = self.db.get_pin_hash(ROLE_KARYAWAN)
+        self.assertTrue(hash_owner.startswith("pbkdf2_sha256$200000$"))
+        self.assertNotEqual(hash_owner.split("$")[2], hash_karyawan.split("$")[2])
+        self.assertTrue(self.auth.masih_pakai_pin_bawaan())
+
+        # Ubah kedua PIN agar tidak memakai bawaan awal
+        self.assertTrue(
+            self.auth.ubah_pin(ROLE_OWNER, ROLE_OWNER, DEFAULT_PIN_OWNER, "5566")[0]
+        )
+        self.assertTrue(
+            self.auth.ubah_pin(ROLE_OWNER, ROLE_KARYAWAN, "5566", "7788")[0]
+        )
+        self.assertFalse(self.auth.masih_pakai_pin_bawaan())
+
+        # 5x salah memicu lockout sementara
+        for _ in range(5):
+            ok, _ = self.auth.verifikasi_login(ROLE_OWNER, "0000")
+            self.assertFalse(ok)
+        ok_terkunci, pesan_kunci = self.auth.verifikasi_login(ROLE_OWNER, "5566")
+        self.assertFalse(ok_terkunci)
+        self.assertIn("Tunggu", pesan_kunci)
 
 
 if __name__ == "__main__":

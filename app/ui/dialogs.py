@@ -51,6 +51,7 @@ class BarangFormDialog(tk.Toplevel):
         tinggi = 440 if mode == "tambah" else 400
         pusatkan_jendela(self, 420, tinggi)
         self.bind("<Return>", lambda _e: self._simpan())
+        self.bind("<Escape>", lambda _e: self.destroy())
 
     def _bangun_ui(self) -> None:
         body = tk.Frame(self, bg="#F1F5F9", padx=22, pady=16)
@@ -148,6 +149,7 @@ class MutasiDialog(tk.Toplevel):
         self._bangun_ui()
         pusatkan_jendela(self, 400, 280)
         self.bind("<Return>", lambda _e: self._proses())
+        self.bind("<Escape>", lambda _e: self.destroy())
 
     def _bangun_ui(self) -> None:
         warna_header = "#166534" if self.jenis == "MASUK" else "#9A3412"
