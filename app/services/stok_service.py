@@ -53,13 +53,21 @@ class StokService:
         self.db = db
         self.auth = auth or AuthService(db)
 
-    def daftar_barang(self, role: str = "OWNER", kata_kunci: str = "") -> list[dict]:
-        """Mengambil daftar barang dengan status stok dan penyaringan sensitivitas peran."""
+    def daftar_barang(
+        self,
+        role: str = "OWNER",
+        kata_kunci: str = "",
+        hanya_kritis: bool = False,
+    ) -> list[dict]:
+        """Mengambil daftar barang dengan status stok dan penyaringan peran/kritis."""
         boleh_lihat_beli = self.auth.punya_izin(role, "lihat_harga_beli")
         hasil = []
         for item in self.db.get_semua_barang(kata_kunci=kata_kunci):
             baris = dict(item)
-            baris["status"] = cek_status_stok(int(baris["stok"]), int(baris["min_stok"]))
+            status = cek_status_stok(int(baris["stok"]), int(baris["min_stok"]))
+            if hanya_kritis and status != "KRITIS":
+                continue
+            baris["status"] = status
             if not boleh_lihat_beli:
                 baris["harga_beli"] = None
             hasil.append(baris)
