@@ -19,8 +19,8 @@
     html, body {
       width: 210mm;
       height: 297mm;
-      background-color: #F7F5F0;
-      color: #1E293B;
+      background-color: #FFFFFF;
+      color: #111827;
       font-family: "Noto Sans", "DejaVu Sans", sans-serif;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
@@ -29,32 +29,21 @@
     .poster {
       width: 210mm;
       height: 297mm;
-      padding: 11mm 12mm 10mm 12mm;
+      padding: 11mm 13mm 9mm 13mm;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      background-color: #F7F5F0;
+      background-color: #FFFFFF;
       overflow: hidden;
     }
 
-    /* Motif identitas: double hairline ledger rule */
+    /* 1. Masthead */
     .masthead {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding-bottom: 3.5mm;
-      border-bottom: 2px solid #1D2B64;
-      position: relative;
-    }
-
-    .masthead::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -4.5px;
-      height: 1px;
-      background-color: #D62828;
+      border-bottom: 2px solid #14532D;
     }
 
     .uni-block {
@@ -64,8 +53,8 @@
     }
 
     .uni-logo {
-      width: 14mm;
-      height: 14mm;
+      width: 13mm;
+      height: 13mm;
       object-fit: contain;
       display: block;
     }
@@ -73,22 +62,23 @@
     .uni-text h2 {
       font-size: 9.5pt;
       font-weight: 700;
-      color: #1D2B64;
+      color: #14532D;
       letter-spacing: 0.03em;
       text-transform: uppercase;
       line-height: 1.2;
     }
 
     .uni-text p {
-      font-size: 8pt;
-      color: #475569;
+      font-size: 7.8pt;
+      color: #4B5563;
       line-height: 1.35;
+      margin-top: 0.5mm;
     }
 
     .meta-block {
       text-align: right;
-      font-size: 7.5pt;
-      color: #1E293B;
+      font-size: 7.8pt;
+      color: #111827;
       line-height: 1.4;
     }
 
@@ -96,555 +86,444 @@
       font-family: "DejaVu Sans Mono", monospace;
       font-weight: 700;
       font-size: 8.5pt;
-      color: #1D2B64;
+      color: #14532D;
     }
 
-    /* Pita 1: Judul & Masalah UMKM (split asimetris 58/42) */
+    /* 2. Hero Band (Asymmetric Split) */
     .hero-band {
       display: grid;
-      grid-template-columns: 1.32fr 1fr;
+      grid-template-columns: 1.25fr 1fr;
       gap: 6mm;
-      padding-top: 4mm;
-      padding-bottom: 3.5mm;
-      border-bottom: 1px solid #CBD5E1;
-      align-items: start;
+      padding: 4mm 0;
+      border-bottom: 1px solid #DCE1E7;
+      align-items: center;
     }
 
-    .title-col h1 {
-      font-family: Georgia, "Noto Serif", "DejaVu Serif", serif;
-      font-size: 27pt;
-      font-weight: 700;
-      color: #1D2B64;
-      line-height: 1.05;
-      margin-bottom: 2.5mm;
-    }
-
-    .title-col .subtitle {
-      font-size: 9.5pt;
-      line-height: 1.45;
-      color: #1E293B;
-      margin-bottom: 2.5mm;
-    }
-
-    .stack-line {
-      font-family: "DejaVu Sans Mono", monospace;
-      font-size: 7.5pt;
-      color: #475569;
-    }
-
-    .problem-col {
-      border-left: 2px solid #D62828;
-      padding-left: 4mm;
-    }
-
-    .problem-col h3 {
-      font-size: 8.5pt;
-      font-weight: 700;
-      color: #D62828;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 1.8mm;
-    }
-
-    .problem-col ul {
-      list-style: none;
-      font-size: 8pt;
-      line-height: 1.42;
-      color: #1E293B;
-    }
-
-    .problem-col li {
-      margin-bottom: 1.1mm;
-      padding-left: 2.5mm;
-      position: relative;
-    }
-
-    .problem-col li::before {
-      content: "•";
-      position: absolute;
-      left: 0;
-      color: #D62828;
-      font-weight: 700;
-    }
-
-    /* Pita 2: Titik Fokus Utama - Screenshot Asli Aplikasi */
-    .showcase-band {
-      padding: 3.5mm 0;
-      border-bottom: 1px solid #CBD5E1;
-    }
-
-    .showcase-header {
+    .brand-col {
       display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 2mm;
-    }
-
-    .showcase-header h3 {
-      font-size: 9pt;
-      font-weight: 700;
-      color: #1D2B64;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .showcase-header span {
-      font-size: 7.5pt;
-      color: #475569;
-    }
-
-    .showcase-grid {
-      display: grid;
-      grid-template-columns: 1.65fr 1fr;
+      align-items: center;
       gap: 4mm;
-      align-items: start;
     }
 
-    .shot-frame {
+    .stokku-logo {
+      width: 19mm;
+      height: 19mm;
+      object-fit: contain;
+      border-radius: 3mm;
+      border: 1px solid #DCE1E7;
       background-color: #FFFFFF;
-      border: 1px solid #94A3B8;
-      padding: 1.5mm;
+      flex-shrink: 0;
     }
 
-    .shot-frame img {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    .shot-caption {
-      font-size: 7.2pt;
-      color: #334155;
-      margin-top: 1.5mm;
-      line-height: 1.35;
-    }
-
-    .shot-caption strong {
-      color: #1D2B64;
-    }
-
-    .karyawan-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 2.5mm;
-    }
-
-    .rule-box {
-      background-color: #FFFFFF;
-      border: 1px solid #CBD5E1;
-      padding: 2.5mm 3mm;
-    }
-
-    .rule-box h4 {
-      font-size: 8pt;
+    .brand-copy h1 {
+      font-size: 24pt;
       font-weight: 700;
-      color: #1D2B64;
+      color: #14532D;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-copy .subtitle {
+      font-size: 9.2pt;
+      color: #4B5563;
+      line-height: 1.35;
+      margin-top: 1.5mm;
+    }
+
+    .problem-box {
+      background-color: #F8FAFC;
+      border: 1px solid #DCE1E7;
+      border-left: 3.5px solid #C2410C;
+      border-radius: 2mm;
+      padding: 3mm 3.5mm;
+    }
+
+    .problem-box h3 {
+      font-size: 8.2pt;
+      font-weight: 700;
+      color: #C2410C;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
       margin-bottom: 1.2mm;
     }
 
-    .rule-item {
-      font-size: 7.4pt;
-      line-height: 1.4;
-      color: #1E293B;
-      margin-bottom: 1mm;
+    .problem-box p {
+      font-size: 7.9pt;
+      color: #111827;
+      line-height: 1.42;
     }
 
-    .mono {
-      font-family: "DejaVu Sans Mono", monospace;
-      font-size: 7.2pt;
-      color: #1D2B64;
-      background-color: #EEF2F6;
-      padding: 0.2mm 1mm;
-    }
-
-    .tag-kritis {
-      font-family: "DejaVu Sans Mono", monospace;
-      font-size: 7.2pt;
-      font-weight: 700;
-      color: #D62828;
-    }
-
-    /* Pita 3: Tabel Hak Akses & Arsitektur/Verifikasi (split 56/44) */
-    .detail-band {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 5mm;
+    /* 3. Visual Showcase Band */
+    .showcase-band {
       padding: 3.5mm 0;
+      border-bottom: 1px solid #DCE1E7;
     }
 
     .section-label {
-      font-size: 8.5pt;
+      font-size: 8.2pt;
       font-weight: 700;
-      color: #1D2B64;
+      color: #14532D;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 2mm;
+      letter-spacing: 0.05em;
+      margin-bottom: 2.5mm;
     }
 
-    table.access-table {
-      width: 100%;
-      border-collapse: collapse;
-      background-color: #FFFFFF;
-      border: 1px solid #94A3B8;
-      font-size: 7.4pt;
+    .shots-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 4.5mm;
+      align-items: start;
     }
 
-    table.access-table th {
-      background-color: #1D2B64;
-      color: #FFFFFF;
-      text-align: left;
-      padding: 1.5mm 2mm;
-      font-weight: 700;
-    }
-
-    table.access-table td {
-      padding: 1.3mm 2mm;
-      border-top: 1px solid #E2E8F0;
-      color: #1E293B;
-    }
-
-    table.access-table tr:nth-child(even) td {
+    .shot-card {
       background-color: #F8FAFC;
+      border: 1px solid #DCE1E7;
+      border-radius: 2mm;
+      padding: 2mm;
     }
 
-    .boleh {
-      color: #0F766E;
-      font-weight: 700;
+    .shot-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 1.2mm;
+      border: 1px solid #DCE1E7;
     }
 
-    .terkunci {
-      color: #D62828;
-      font-weight: 700;
+    .shot-caption {
+      font-size: 7.5pt;
+      color: #4B5563;
+      margin-top: 1.8mm;
+      line-height: 1.3;
     }
 
-    .arch-col {
+    .shot-caption strong {
+      color: #111827;
+    }
+
+    /* 4. Capabilities & Role Access Matrix Band */
+    .mid-band {
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 5.5mm;
+      padding: 3.5mm 0;
+      border-bottom: 1px solid #DCE1E7;
+      align-items: start;
+    }
+
+    .feature-list {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 2.5mm;
+      gap: 2.2mm;
     }
 
-    .arch-flow {
-      background-color: #FFFFFF;
-      border: 1px solid #CBD5E1;
-      padding: 2.5mm 3mm;
-      font-size: 7.4pt;
-      line-height: 1.45;
+    .feature-item {
+      background-color: #F8FAFC;
+      border: 1px solid #DCE1E7;
+      border-radius: 1.8mm;
+      padding: 2.2mm 3mm;
     }
 
-    .arch-step {
-      display: flex;
-      justify-content: space-between;
-      padding: 0.8mm 0;
-      border-bottom: 1px dashed #CBD5E1;
-    }
-
-    .arch-step:last-child {
-      border-bottom: none;
-    }
-
-    .arch-step strong {
-      color: #1D2B64;
-    }
-
-    .proof-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 2mm;
-    }
-
-    .proof-cell {
-      background-color: #1D2B64;
-      color: #FFFFFF;
-      padding: 2mm 1.5mm;
-      text-align: center;
-    }
-
-    .proof-cell .num {
-      font-family: "DejaVu Sans Mono", monospace;
-      font-size: 9.5pt;
+    .feature-item h4 {
+      font-size: 8.2pt;
       font-weight: 700;
-      display: block;
+      color: #14532D;
+      margin-bottom: 0.6mm;
     }
 
-    .proof-cell .lbl {
-      font-size: 6.5pt;
-      color: #E2E8F0;
-      display: block;
-      margin-top: 0.5mm;
-    }
-
-    /* Footer Akademik (double hairline ledger rule) */
-    .footer {
-      border-top: 2px solid #1D2B64;
-      padding-top: 3mm;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      position: relative;
-    }
-
-    .footer::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 2px;
-      height: 1px;
-      background-color: #D62828;
-    }
-
-    .team-list {
-      display: flex;
-      gap: 4.5mm;
-      font-size: 7.4pt;
+    .feature-item p {
+      font-size: 7.5pt;
+      color: #4B5563;
       line-height: 1.35;
     }
 
-    .member .nim {
-      font-family: "DejaVu Sans Mono", monospace;
-      font-size: 7pt;
-      color: #475569;
+    .matrix-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5mm;
     }
 
-    .member .nama {
+    table.role-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.5pt;
+      background-color: #FFFFFF;
+      border: 1px solid #DCE1E7;
+    }
+
+    table.role-table th {
+      background-color: #14532D;
+      color: #FFFFFF;
+      text-align: left;
+      padding: 1.8mm 2.5mm;
       font-weight: 700;
-      color: #1D2B64;
     }
 
-    .member .peran {
-      font-size: 6.8pt;
-      color: #475569;
+    table.role-table th.center,
+    table.role-table td.center {
+      text-align: center;
+      width: 18mm;
     }
 
-    .dosen-repo {
-      text-align: right;
-      font-size: 7.3pt;
-      line-height: 1.4;
-      color: #1E293B;
+    table.role-table td {
+      padding: 1.6mm 2.5mm;
+      border-top: 1px solid #DCE1E7;
+      color: #111827;
     }
 
-    .dosen-repo strong {
-      color: #1D2B64;
+    table.role-table tr:nth-child(even) td {
+      background-color: #F8FAFC;
     }
 
-    .dosen-repo .repo {
+    .ya {
+      color: #14532D;
+      font-weight: 700;
+    }
+
+    .tidak {
+      color: #991B1B;
+      font-weight: 700;
+    }
+
+    .stack-bar {
+      background-color: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      border-radius: 1.8mm;
+      padding: 2.2mm 3mm;
       font-family: "DejaVu Sans Mono", monospace;
-      font-size: 6.9pt;
-      color: #475569;
+      font-size: 7.2pt;
+      color: #14532D;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    /* 5. Team Footer Band */
+    .team-band {
+      padding-top: 3mm;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3.5mm;
+    }
+
+    .member-card {
+      display: flex;
+      align-items: center;
+      gap: 2.8mm;
+      background-color: #F8FAFC;
+      border: 1px solid #DCE1E7;
+      border-radius: 2mm;
+      padding: 2.2mm 2.5mm;
+    }
+
+    .member-photo {
+      width: 16mm;
+      height: 20mm;
+      object-fit: cover;
+      object-position: center 15%;
+      border-radius: 1.5mm;
+      border: 1px solid #DCE1E7;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .member-info h4 {
+      font-size: 8pt;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1.25;
+    }
+
+    .member-info .nim {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #14532D;
+      margin: 0.6mm 0;
+    }
+
+    .member-info p {
+      font-size: 7pt;
+      color: #4B5563;
+      line-height: 1.3;
+    }
+
+    .poster-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 2.5mm;
+      padding-top: 2mm;
+      border-top: 1px solid #DCE1E7;
+      font-size: 7.2pt;
+      color: #4B5563;
+    }
+
+    .poster-footer strong {
+      color: #14532D;
     }
   </style>
 </head>
 <body>
-  <div class="poster">
+  <main class="poster">
+    <!-- Band 1: Masthead -->
     <header class="masthead">
       <div class="uni-block">
-        <img
-          src="../assets/logo_ubsi.png"
-          alt="Logo resmi Universitas Bina Sarana Informatika"
-          width="53"
-          height="53"
-          class="uni-logo"
-        />
+        <img class="uni-logo" src="../assets/logo_ubsi.png" alt="Logo Universitas Bina Sarana Informatika" />
         <div class="uni-text">
           <h2>Universitas Bina Sarana Informatika</h2>
-          <p>Program Studi Teknik Informatika (15.1C.30) | Mata Kuliah Dasar Pemrograman (894)</p>
+          <p>Fakultas Teknik &amp; Informatika | Dasar Pemrograman (894) | Kelas 15.1C.30</p>
         </div>
       </div>
       <div class="meta-block">
-        <div class="kelompok">KELOMPOK 4 | FASE 2 (UAS)</div>
-        <div>Python 3, Tkinter, SQLite3, Pandas</div>
+        <div class="kelompok">KELOMPOK 4</div>
+        <div>Dosen Pengampu: Ali Mustopa, M.Kom (AOP)</div>
       </div>
     </header>
 
-    <main>
-      <section class="hero-band">
-        <div class="title-col">
+    <!-- Band 2: Hero -->
+    <section class="hero-band">
+      <div class="brand-col">
+        <img class="stokku-logo" src="../assets/logo_stokku.png" alt="Logo Stokku Desktop" />
+        <div class="brand-copy">
           <h1>Stokku Desktop</h1>
-          <p class="subtitle">
-            Aplikasi desktop pencatatan persediaan dan mutasi keluar-masuk barang gudang UMKM
-            yang berjalan luring tanpa server dan tanpa koneksi internet.
-          </p>
-          <div class="stack-line">
-            Penyimpanan lokal: stok_gudang.db | Kontrol akses: PIN 4-6 digit (SHA-256)
-          </div>
-        </div>
-        <div class="problem-col">
-          <h3>Masalah Pencatatan Manual UMKM</h3>
-          <ul>
-            <li>Sisa stok fisik baru diketahui setelah hitung ulang rak gudang.</li>
-            <li>Barang habis terlambat dipesan karena tidak ada ambang batas peringatan.</li>
-            <li>Barang rusak atau pemakaian toko sering luput dari buku catatan.</li>
-            <li>Total modal belanja yang tersimpan dalam barang sulit dihitung cepat.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="showcase-band">
-        <div class="showcase-header">
-          <h3>Antarmuka Desktop &amp; Pemisahan Peran (Owner vs Karyawan)</h3>
-          <span>Tangkapan layar langsung dari aplikasi Tkinter Fase 2</span>
-        </div>
-        <div class="showcase-grid">
-          <div class="shot-frame">
-            <img
-              src="../assets/gui_owner.png"
-              alt="Tampilan utama Stokku Desktop pada peran Owner dengan kartu modal dan tiga tab"
-              width="1120"
-              height="680"
-            />
-            <p class="shot-caption">
-              <strong>Tampilan Owner:</strong> akses penuh meliputi kartu nilai modal
-              (<span class="mono">Rp 482.500</span>), kolom harga beli, tombol Tambah/Ubah/Hapus,
-              dan tab Laporan &amp; Ekspor Pandas. Baris dengan stok di bawah minimum otomatis
-              disorot <span class="tag-kritis">[KRITIS]</span>.
-            </p>
-          </div>
-          <div class="karyawan-stack">
-            <div class="shot-frame">
-              <img
-                src="../assets/gui_karyawan.png"
-                alt="Tampilan Stokku Desktop pada peran Karyawan dengan modal terkunci dan kolom terbatas"
-                width="1120"
-                height="680"
-              />
-              <p class="shot-caption">
-                <strong>Tampilan Karyawan:</strong> fokus operasional gudang. Nilai modal terkunci,
-                harga beli dan tab laporan disembunyikan.
-              </p>
-            </div>
-            <div class="rule-box">
-              <h4>Aturan Bisnis Utama</h4>
-              <div class="rule-item">
-                <strong>Anti-Stok Minus:</strong> transaksi keluar ditolak otomatis jika
-                kuantitas melebihi sisa stok fisik (<span class="mono">stok &gt;= 0</span>).
-              </div>
-              <div class="rule-item">
-                <strong>Peringatan Dini:</strong> status berubah menjadi
-                <span class="tag-kritis">[KRITIS]</span> saat <span class="mono">stok &lt;= min_stok</span>.
-              </div>
-              <div class="rule-item">
-                <strong>Akumulasi Modal:</strong> dihitung dari <span class="mono">sum(stok * harga_beli)</span>.
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="detail-band">
-        <div>
-          <div class="section-label">Kontrol Akses Berbasis PIN (Opsi 2 Peran Tetap)</div>
-          <table class="access-table">
-            <thead>
-              <tr>
-                <th>Fitur Aplikasi</th>
-                <th>Karyawan</th>
-                <th>Owner</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Lihat stok, status kritis, dan harga jual</td>
-                <td class="boleh">Diizinkan</td>
-                <td class="boleh">Diizinkan</td>
-              </tr>
-              <tr>
-                <td>Catat barang masuk &amp; keluar (anti-minus)</td>
-                <td class="boleh">Diizinkan</td>
-                <td class="boleh">Diizinkan</td>
-              </tr>
-              <tr>
-                <td>Lihat riwayat mutasi (dengan jejak pelaku)</td>
-                <td class="boleh">Baca saja</td>
-                <td class="boleh">Baca saja</td>
-              </tr>
-              <tr>
-                <td>Lihat harga beli &amp; kartu total nilai modal</td>
-                <td class="terkunci">Terkunci</td>
-                <td class="boleh">Diizinkan</td>
-              </tr>
-              <tr>
-                <td>Tambah, ubah, dan hapus data master barang</td>
-                <td class="terkunci">Terkunci</td>
-                <td class="boleh">Diizinkan</td>
-              </tr>
-              <tr>
-                <td>Analisis &amp; ekspor CSV Pandas serta ubah PIN</td>
-                <td class="terkunci">Terkunci</td>
-                <td class="boleh">Diizinkan</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="arch-col">
-          <div>
-            <div class="section-label">Arsitektur Modul &amp; Bukti Pengujian</div>
-            <div class="arch-flow">
-              <div class="arch-step">
-                <strong>1. Antarmuka (app/ui/)</strong>
-                <span>Tkinter, Treeview, Login PIN</span>
-              </div>
-              <div class="arch-step">
-                <strong>2. Layanan (app/services/)</strong>
-                <span>Validasi, Auth SHA-256, Mutasi</span>
-              </div>
-              <div class="arch-step">
-                <strong>3. Basis Data (app/database/)</strong>
-                <span>SQLite3 atomik (commit/rollback)</span>
-              </div>
-              <div class="arch-step">
-                <strong>4. Pelaporan (app/reports/)</strong>
-                <span>DataFrame, groupby, ekspor CSV</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="proof-strip">
-            <div class="proof-cell">
-              <span class="num">26/26</span>
-              <span class="lbl">Unit Test Lulus</span>
-            </div>
-            <div class="proof-cell">
-              <span class="num">7/7</span>
-              <span class="lbl">Skenario UTS</span>
-            </div>
-            <div class="proof-cell">
-              <span class="num">3</span>
-              <span class="lbl">Tabel SQLite</span>
-            </div>
-            <div class="proof-cell">
-              <span class="num">2</span>
-              <span class="lbl">Peran PIN</span>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <div class="team-list">
-        <div class="member">
-          <div class="nim">15260767</div>
-          <div class="nama">Yuken Velino</div>
-          <div class="peran">Backend, SQLite &amp; Pengujian</div>
-        </div>
-        <div class="member">
-          <div class="nim">15260673</div>
-          <div class="nama">Mahardika Athaillah</div>
-          <div class="peran">Antarmuka GUI &amp; Poster</div>
-        </div>
-        <div class="member">
-          <div class="nim">15260847</div>
-          <div class="nama">Renkyna Aftania Nasution</div>
-          <div class="peran">Laporan Pandas &amp; Makalah</div>
+          <p class="subtitle">Sistem Manajemen Inventaris &amp; Mutasi Stok Luring untuk UMKM</p>
         </div>
       </div>
-      <div class="dosen-repo">
-        <div>Dosen Pengampu: <strong>Ali Mustopa, M.Kom (AOP)</strong></div>
-        <div class="repo">github.com/Curzyori/Stokku-Desktop</div>
+      <div class="problem-box">
+        <h3>Masalah &amp; Solusi</h3>
+        <p>
+          Pencatatan stok manual di UMKM rawan selisih fisik, stok minus, dan kebocoran harga modal.
+          Stokku Desktop hadir sebagai aplikasi luring berbasis Python, Tkinter, dan SQLite3 dengan pemisahan peran Owner dan Karyawan.
+        </p>
       </div>
-    </footer>
-  </div>
+    </section>
+
+    <!-- Band 3: Visual Showcase -->
+    <section class="showcase-band">
+      <div class="section-label">Tampilan Antarmuka Aplikasi (Dual-Theme WCAG AA)</div>
+      <div class="shots-grid">
+        <figure class="shot-card">
+          <img src="../assets/gui_owner_light.png" alt="Tampilan Dashboard Owner Mode Terang Stokku Desktop" />
+          <figcaption class="shot-caption">
+            <strong>Mode Terang (Owner):</strong> Ringkasan SKU, unit fisik, deteksi stok kritis otomatis, dan nilai modal gudang.
+          </figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="../assets/gui_owner_dark.png" alt="Tampilan Dashboard Owner Mode Gelap Stokku Desktop" />
+          <figcaption class="shot-caption">
+            <strong>Mode Gelap (Dual-Theme):</strong> Kontras tinggi untuk kerja gudang minim cahaya dengan alur transaksi 1-klik.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Band 4: Capabilities & Role Access Matrix -->
+    <section class="mid-band">
+      <div>
+        <div class="section-label">Kapabilitas Inti Aplikasi</div>
+        <div class="feature-list">
+          <article class="feature-item">
+            <h4>Proteksi Anti-Stok Minus &amp; Status Kritis</h4>
+            <p>Menolak transaksi keluar yang melebihi sisa stok fisik dan menandai barang dengan stok di bawah batas minimum.</p>
+          </article>
+          <article class="feature-item">
+            <h4>Keamanan PIN PBKDF2-SHA256 &amp; Validasi Ketat</h4>
+            <p>Autentikasi PIN ter-hash dengan penguncian percobaan salah serta validasi input inline real-time di setiap formulir.</p>
+          </article>
+          <article class="feature-item">
+            <h4>Laporan Pandas CSV &amp; Profil Gudang</h4>
+            <p>Statistik modal, estimasi omzet, rekap kategori, dan ekspor CSV UTF-8 BOM memuat identitas nama gudang serta pemilik.</p>
+          </article>
+          <article class="feature-item">
+            <h4>Persistensi &amp; Backup SQLite WAL Luring</h4>
+            <p>Data tersimpan permanen secara lokal tanpa internet dengan fitur cadangkan dan pulihkan basis data langsung dari aplikasi.</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="matrix-col">
+        <div class="section-label">Matriks Hak Akses Peran</div>
+        <table class="role-table">
+          <thead>
+            <tr>
+              <th>Fitur Sistem</th>
+              <th class="center">Owner</th>
+              <th class="center">Karyawan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Lihat Stok &amp; Catat Mutasi</td>
+              <td class="center"><span class="ya">Penuh</span></td>
+              <td class="center"><span class="ya">Penuh</span></td>
+            </tr>
+            <tr>
+              <td>Lihat Harga Beli &amp; Nilai Modal</td>
+              <td class="center"><span class="ya">Ya</span></td>
+              <td class="center"><span class="tidak">Terkunci</span></td>
+            </tr>
+            <tr>
+              <td>Tambah, Ubah &amp; Hapus Produk</td>
+              <td class="center"><span class="ya">Ya</span></td>
+              <td class="center"><span class="tidak">Tidak</span></td>
+            </tr>
+            <tr>
+              <td>Laporan Pandas &amp; Ekspor CSV</td>
+              <td class="center"><span class="ya">Ya</span></td>
+              <td class="center"><span class="tidak">Tidak</span></td>
+            </tr>
+            <tr>
+              <td>Profil Gudang, Ubah PIN &amp; Backup</td>
+              <td class="center"><span class="ya">Ya</span></td>
+              <td class="center"><span class="tidak">Tidak</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="stack-bar">
+          Stack: Python 3 | Tkinter | SQLite3 WAL | Pandas<br />
+          Verifikasi: 36 Unit Test Lulus (0 ResourceWarning) &amp; 7/7 Skenario P7
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 5: Team Footer -->
+    <section class="team-band">
+      <div class="section-label">Tim Pengembang (Kelompok 4)</div>
+      <div class="team-grid">
+        <div class="member-card">
+          <img class="member-photo" src="../assets/foto_yuken.jpg" alt="Foto Yuken Velino" />
+          <div class="member-info">
+            <h4>Yuken Velino</h4>
+            <div class="nim">NIM: 15260767</div>
+            <p>Backend, SQLite3 WAL, Autentikasi PIN &amp; Validasi</p>
+          </div>
+        </div>
+        <div class="member-card">
+          <img class="member-photo" src="../assets/foto_mahardika.jpg" alt="Foto Mahardika Athaillah" />
+          <div class="member-info">
+            <h4>Mahardika Athaillah</h4>
+            <div class="nim">NIM: 15260673</div>
+            <p>Antarmuka GUI Tkinter Dual-Theme &amp; UX Dialog</p>
+          </div>
+        </div>
+        <div class="member-card">
+          <img class="member-photo" src="../assets/foto_renkyna.jpg" alt="Foto Renkyna Aftania Nasution" />
+          <div class="member-info">
+            <h4>Renkyna Aftania Nasution</h4>
+            <div class="nim">NIM: 15260847</div>
+            <p>Laporan Pandas, Ekspor CSV &amp; Desain Poster</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="poster-footer">
+        <span>Repositori: <strong>github.com/Curzyori/Stokku-Desktop</strong></span>
+        <span>Proyek Tugas Akhir Dasar Pemrograman | UBSI 2026</span>
+      </footer>
+    </section>
+  </main>
 </body>
 </html>
