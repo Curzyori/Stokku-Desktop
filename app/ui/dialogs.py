@@ -10,6 +10,47 @@ from app.services.stok_service import StokService
 from app.ui.login_dialog import pusatkan_jendela
 from app.ui.theme import THEMES
 
+KATEGORI_DEFAULT = (
+    "ATK",
+    "Kertas",
+    "Makanan",
+    "Minuman",
+    "Sembako",
+    "Kebersihan",
+    "Elektronik",
+    "Lainnya",
+)
+
+SATUAN_DEFAULT = (
+    "Pcs",
+    "Pack",
+    "Box",
+    "Dus",
+    "Rim",
+    "Lusin",
+    "Kg",
+    "Gram",
+    "Liter",
+    "Botol",
+    "Unit",
+)
+
+
+def _format_ribuan(teks: str) -> str:
+    """Memformat deretan digit menjadi pemisah ribuan titik (contoh: 10000 -> 10.000)."""
+    digit = "".join(ch for ch in str(teks) if ch.isdigit())
+    if not digit:
+        return ""
+    return f"{int(digit):,}".replace(",", ".")
+
+
+def _hanya_digit(nilai_baru: str) -> bool:
+    return nilai_baru == "" or nilai_baru.isdigit()
+
+
+def _hanya_digit_atau_pemisah(nilai_baru: str) -> bool:
+    return all(ch.isdigit() or ch in ".," for ch in nilai_baru)
+
 
 class BarangFormDialog(tk.Toplevel):
     """Form dialog pop-up untuk menambah atau mengubah data barang (khusus Owner)."""
@@ -39,28 +80,52 @@ class BarangFormDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
 
+        harga_beli_awal = _format_ribuan(self.barang.get("harga_beli", ""))
+        harga_jual_awal = _format_ribuan(self.barang.get("harga_jual", ""))
+
         self.vars = {
             "kode_barang": tk.StringVar(value=str(self.barang.get("kode_barang", ""))),
             "nama_barang": tk.StringVar(value=str(self.barang.get("nama_barang", ""))),
             "kategori": tk.StringVar(value=str(self.barang.get("kategori", ""))),
             "satuan": tk.StringVar(value=str(self.barang.get("satuan", "Pcs"))),
-            "harga_beli": tk.StringVar(value=str(self.barang.get("harga_beli", ""))),
-            "harga_jual": tk.StringVar(value=str(self.barang.get("harga_jual", ""))),
+            "harga_beli": tk.StringVar(value=harga_beli_awal),
+            "harga_jual": tk.StringVar(value=harga_jual_awal),
             "stok": tk.StringVar(value=str(self.barang.get("stok", "0"))),
             "min_stok": tk.StringVar(value=str(self.barang.get("min_stok", "5"))),
         }
+        self.widgets: dict[str, tk.Widget] = {}
 
         self._bangun_ui()
         self.update_idletasks()
-        tinggi = max(400, self.winfo_reqheight() + 16)
+        tinggi = max(410, self.winfo_reqheight() + 16)
         pusatkan_jendela(self, 440, tinggi)
         self.bind("<Return>", lambda _e: self._simpan())
         self.bind("<Escape>", lambda _e: self.destroy())
+
+    def _opsi_dropdown(self, field: str, bawaan: tuple[str, ...]) -> list[str]:
+        opsi = list(bawaan)
+        for item in self.stok_service.db.get_semua_barang():
+            nilai = str(item.get(field, "")).strip()
+            if nilai and nilai not in opsi:
+                opsi.append(nilai)
+        return opsi
+
+    def _on_ketik_harga(self, key: str, widget: ttk.Entry) -> None:
+        terformat = _format_ribuan(self.vars[key].get())
+        if self.vars[key].get() != terformat:
+            self.vars[key].set(terformat)
+            widget.icursor(tk.END)
 
     def _bangun_ui(self) -> None:
         t = self.tema
         body = tk.Frame(self, bg=t["canvas"], padx=22, pady=16)
         body.pack(fill="both", expand=True)
+
+        vcmd_digit = (self.register(_hanya_digit), "%P")
+        vcmd_harga = (self.register(_hanya_digit_atau_pemisah), "%P")
+
+        opsi_kategori = self._opsi_dropdown("kategori", KATEGORI_DEFAULT)
+        opsi_satuan = self._opsi_dropdown("satuan", SATUAN_DEFAULT)
 
         daftar_field = [
             ("Kode Barang (Alfanumerik)", "kode_barang"),
@@ -83,15 +148,49 @@ class BarangFormDialog(tk.Toplevel):
                 fg=t["ink"],
             ).grid(row=baris_idx, column=0, sticky="w", pady=6, padx=(0, 12))
 
-            state = (
-                "readonly"
-                if (key == "kode_barang" and self.mode == "ubah")
-                else "normal"
-            )
-            entry = ttk.Entry(body, textvariable=self.vars[key], width=26, state=state)
-            entry.grid(row=baris_idx, column=1, sticky="ew", pady=6)
-            if baris_idx == 0 and state == "normal":
-                entry.focus_set()
+            if key in ("kategori", "satuan"):
+                opsi = opsi_kategori if key == "kategori" else opsi_satuan
+                widget = ttk.Combobox(
+                    body,
+                    textvariable=self.vars[key],
+                    values=opsi,
+                    width=24,
+                    state="normal",
+                )
+            elif key in ("harga_beli", "harga_jual"):
+                widget = ttk.Entry(
+                    body,
+                    textvariable=self.vars[key],
+                    width=26,
+                    validate="key",
+                    validatecommand=vcmd_harga,
+                )
+                widget.bind(
+                    "<KeyRelease>",
+                    lambda _e, k=key, w=widget: self._on_ketik_harga(k, w),
+                )
+            elif key in ("stok", "min_stok"):
+                widget = ttk.Entry(
+                    body,
+                    textvariable=self.vars[key],
+                    width=26,
+                    validate="key",
+                    validatecommand=vcmd_digit,
+                )
+            else:
+                state = (
+                    "readonly"
+                    if (key == "kode_barang" and self.mode == "ubah")
+                    else "normal"
+                )
+                widget = ttk.Entry(
+                    body, textvariable=self.vars[key], width=26, state=state
+                )
+                if baris_idx == 0 and state == "normal":
+                    widget.focus_set()
+
+            widget.grid(row=baris_idx, column=1, sticky="ew", pady=6)
+            self.widgets[key] = widget
 
         body.grid_columnconfigure(1, weight=1)
 
@@ -170,6 +269,7 @@ class MutasiDialog(tk.Toplevel):
         t = self.tema
         warna_header = t["brand"] if self.jenis == "MASUK" else t["accent"]
         style_btn = "Primary.TButton" if self.jenis == "MASUK" else "Accent.TButton"
+        vcmd_digit = (self.register(_hanya_digit), "%P")
 
         header = tk.Frame(self, bg=warna_header, padx=18, pady=12)
         header.pack(fill="x")
@@ -198,11 +298,15 @@ class MutasiDialog(tk.Toplevel):
             bg=t["canvas"],
             fg=t["ink"],
         ).pack(anchor="w", pady=(0, 4))
-        entry_jml = ttk.Entry(
-            body, textvariable=self.var_jumlah, font=("DejaVu Sans Mono", 11)
+        self.entry_jml = ttk.Entry(
+            body,
+            textvariable=self.var_jumlah,
+            font=("DejaVu Sans Mono", 11),
+            validate="key",
+            validatecommand=vcmd_digit,
         )
-        entry_jml.pack(fill="x", ipady=3)
-        entry_jml.focus_set()
+        self.entry_jml.pack(fill="x", ipady=3)
+        self.entry_jml.focus_set()
 
         tk.Label(
             body,
