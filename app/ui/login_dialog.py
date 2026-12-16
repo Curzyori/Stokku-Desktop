@@ -150,14 +150,6 @@ class LoginDialog(tk.Toplevel):
             justify="left",
         ).pack(anchor="w", pady=(6, 4))
 
-        if self.auth_service.masih_pakai_pin_bawaan():
-            tk.Label(
-                body,
-                text="PIN bawaan awal: Owner 1234 | Karyawan 0000",
-                font=("Noto Sans", 8),
-                fg=t["ink_muted"],
-                bg=t["canvas"],
-            ).pack(anchor="w", pady=(0, 10))
 
         aksi = tk.Frame(body, bg=t["canvas"])
         aksi.pack(fill="x", pady=(6, 0))
