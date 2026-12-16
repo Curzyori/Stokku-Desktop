@@ -8,7 +8,9 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import sys
 
-DEFAULT_LOG_PATH = Path(__file__).resolve().parents[2] / "logs" / "stokku.log"
+from app.utils.paths import get_data_dir
+
+DEFAULT_LOG_PATH = get_data_dir() / "logs" / "stokku.log"
 
 
 def get_logger(

@@ -7,9 +7,9 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
 
-LOGO_ICON_PATH = (
-    Path(__file__).resolve().parents[2] / "docs" / "assets" / "logo_stokku_icon.png"
-)
+from app.utils.paths import get_asset_path
+
+LOGO_ICON_PATH = get_asset_path("docs", "assets", "logo_stokku_icon.png")
 
 THEMES = {
     "light": {
