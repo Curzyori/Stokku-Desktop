@@ -4,6 +4,7 @@ PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
 from pathlib import Path
+import signal
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -533,15 +534,38 @@ class StokkuApp:
         if dialog.hasil_role:
             self.terapkan_peran(dialog.hasil_role)
 
+    def _pasang_sigint_handler(self) -> None:
+        def _tutup_sigint(_sig, _frame) -> None:
+            try:
+                self.root.destroy()
+            except tk.TclError:
+                pass
+
+        def _detak_sinyal() -> None:
+            try:
+                if self.root.winfo_exists():
+                    self.root.after(200, _detak_sinyal)
+            except tk.TclError:
+                pass
+
+        signal.signal(signal.SIGINT, _tutup_sigint)
+        self.root.after(200, _detak_sinyal)
+
     def jalankan(self) -> None:
         """Meminta login peran terlebih dahulu sebelum menjalankan loop utama GUI."""
+        self._pasang_sigint_handler()
         self.root.withdraw()
         dialog = LoginDialog(self.root, self.auth, role_awal=ROLE_OWNER)
         self.root.wait_window(dialog)
         if dialog.hasil_role is None:
-            self.root.destroy()
+            try:
+                self.root.destroy()
+            except tk.TclError:
+                pass
             return
 
         self.terapkan_peran(dialog.hasil_role)
         self.root.deiconify()
+        self.root.lift()
+        self.root.focus_force()
         self.root.mainloop()
