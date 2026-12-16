@@ -27,13 +27,14 @@ def validasi_teks(teks: str, nama_field: str) -> str:
 
 
 def validasi_bilangan_bulat(nilai, nama_field: str = "Nilai", min_val: int = 0) -> int:
-    """Mengonversi input ke bilangan bulat dan memeriksa batas minimum."""
+    """Mengonversi input ke bilangan bulat (mendukung pemisah ribuan) dan cek batas minimum."""
     teks = str(nilai).strip() if nilai is not None else ""
     if not teks:
         raise ValidationError(f"{nama_field} tidak boleh kosong.")
 
+    teks_bersih = teks.replace(".", "").replace(",", "")
     try:
-        angka = int(teks)
+        angka = int(teks_bersih)
     except (ValueError, TypeError) as err:
         raise ValidationError(f"{nama_field} harus berupa bilangan bulat.") from err
 

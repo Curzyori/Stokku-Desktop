@@ -310,6 +310,12 @@ class TestFase2BackendSuite(unittest.TestCase):
         self.assertEqual(kritis[0]["kode_barang"], "ATK02")
         self.assertEqual(kritis[0]["status"], "KRITIS")
 
+    def test_11_validasi_angka_format_ribuan(self):
+        self.assertEqual(validasi_bilangan_bulat("10.000", "Harga"), 10000)
+        self.assertEqual(validasi_bilangan_bulat("10,000", "Harga"), 10000)
+        with self.assertRaises(ValidationError):
+            validasi_bilangan_bulat("10000abc", "Harga")
+
 
 if __name__ == "__main__":
     unittest.main()
