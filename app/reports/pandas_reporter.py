@@ -60,6 +60,20 @@ def format_rupiah(nilai: Any) -> str:
         return "Rp 0"
 
 
+def _sanitasi_sel_csv(nilai: Any) -> Any:
+    if isinstance(nilai, str) and nilai.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return f"'{nilai}"
+    return nilai
+
+
+def _sanitasi_dataframe_csv(df: Any) -> Any:
+    salinan = df.copy()
+    for kolom in salinan.columns:
+        if salinan[kolom].dtype == object or str(salinan[kolom].dtype) == "str":
+            salinan[kolom] = salinan[kolom].map(_sanitasi_sel_csv)
+    return salinan
+
+
 class PandasReporter:
     """Penyusun laporan DataFrame Pandas dan ekspor CSV khusus peran Owner."""
 
@@ -191,7 +205,7 @@ class PandasReporter:
     ) -> tuple[bool, str]:
         """Mengekspor laporan DataFrame barang ke berkas CSV UTF-8 BOM."""
         try:
-            df = self.buat_dataframe_barang(role)
+            df = _sanitasi_dataframe_csv(self.buat_dataframe_barang(role))
             tujuan = Path(path_tujuan)
             tujuan.parent.mkdir(parents=True, exist_ok=True)
             df.to_csv(tujuan, index=False, encoding="utf-8-sig")
@@ -207,7 +221,9 @@ class PandasReporter:
     ) -> tuple[bool, str]:
         """Mengekspor laporan DataFrame riwayat mutasi ke berkas CSV UTF-8 BOM."""
         try:
-            df = self.buat_dataframe_mutasi(role, filter_jenis=filter_jenis)
+            df = _sanitasi_dataframe_csv(
+                self.buat_dataframe_mutasi(role, filter_jenis=filter_jenis)
+            )
             tujuan = Path(path_tujuan)
             tujuan.parent.mkdir(parents=True, exist_ok=True)
             df.to_csv(tujuan, index=False, encoding="utf-8-sig")

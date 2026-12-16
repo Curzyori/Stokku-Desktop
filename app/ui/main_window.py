@@ -54,6 +54,9 @@ class StokkuApp:
         self.var_total_kritis = tk.StringVar(value="0")
         self.var_total_modal = tk.StringVar(value="Rp 0")
         self.var_stat_pandas = tk.StringVar(value="")
+        self.var_status_stok = tk.StringVar(value="")
+        self.var_status_riwayat = tk.StringVar(value="")
+        self.tombol_filter_riwayat: dict[str, ttk.Button] = {}
 
         self._bangun_header()
         self._bangun_kartu_ringkasan()
@@ -155,17 +158,14 @@ class StokkuApp:
         self.notebook = ttk.Notebook(wadah)
         self.notebook.pack(fill="both", expand=True, pady=(0, 14))
 
-        # Tab 1: Daftar Stok
         self.tab_stok = tk.Frame(self.notebook, bg="#FFFFFF", padx=12, pady=12)
         self.notebook.add(self.tab_stok, text="Daftar Stok Barang")
         self._bangun_tab_stok()
 
-        # Tab 2: Riwayat Mutasi
         self.tab_riwayat = tk.Frame(self.notebook, bg="#FFFFFF", padx=12, pady=12)
         self.notebook.add(self.tab_riwayat, text="Riwayat Mutasi")
         self._bangun_tab_riwayat()
 
-        # Tab 3: Laporan Pandas (khusus Owner)
         self.tab_laporan = tk.Frame(self.notebook, bg="#FFFFFF", padx=12, pady=12)
         self.notebook.add(self.tab_laporan, text="Laporan & Ekspor Pandas")
         self._bangun_tab_laporan()
@@ -205,6 +205,14 @@ class StokkuApp:
         self.tabel_stok = StokTableView(self.tab_stok)
         self.tabel_stok.pack(fill="both", expand=True, pady=(8, 0))
 
+        tk.Label(
+            self.tab_stok,
+            textvariable=self.var_status_stok,
+            bg="#FFFFFF",
+            fg="#475569",
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(6, 0))
+
     def _bangun_tab_riwayat(self) -> None:
         bar_filter = tk.Frame(self.tab_riwayat, bg="#FFFFFF", pady=6)
         bar_filter.pack(fill="x")
@@ -217,14 +225,24 @@ class StokkuApp:
         ).pack(side="left", padx=(0, 8))
 
         for jenis in ("SEMUA", "MASUK", "KELUAR"):
-            ttk.Button(
+            btn = ttk.Button(
                 bar_filter,
                 text=jenis,
                 command=lambda j=jenis: self._set_filter_riwayat(j),
-            ).pack(side="left", padx=(0, 6))
+            )
+            btn.pack(side="left", padx=(0, 6))
+            self.tombol_filter_riwayat[jenis] = btn
 
         self.tabel_riwayat = RiwayatTableView(self.tab_riwayat)
         self.tabel_riwayat.pack(fill="both", expand=True, pady=(8, 0))
+
+        tk.Label(
+            self.tab_riwayat,
+            textvariable=self.var_status_riwayat,
+            bg="#FFFFFF",
+            fg="#475569",
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(6, 0))
 
     def _bangun_tab_laporan(self) -> None:
         aksi = tk.Frame(self.tab_laporan, bg="#FFFFFF", pady=6)
@@ -331,16 +349,37 @@ class StokkuApp:
             self.lbl_modal.configure(fg="#047857", font=("Segoe UI", 14, "bold"))
 
     def muat_tabel_stok(self) -> None:
+        kata_kunci = self.var_cari.get().strip()
         daftar = self.stok_service.daftar_barang(
-            role=self.role_aktif, kata_kunci=self.var_cari.get()
+            role=self.role_aktif, kata_kunci=kata_kunci
         )
         self.tabel_stok.muat_data(daftar, role=self.role_aktif)
+        if not daftar:
+            if kata_kunci:
+                self.var_status_stok.set(
+                    f"Tidak ada barang yang cocok dengan '{kata_kunci}'. Kosongkan kolom cari untuk menampilkan semua."
+                )
+            else:
+                self.var_status_stok.set("Belum ada data barang tersimpan di gudang.")
+        else:
+            self.var_status_stok.set(f"Menampilkan {len(daftar)} produk.")
 
     def muat_tabel_riwayat(self) -> None:
+        for jenis, btn in self.tombol_filter_riwayat.items():
+            btn.state(["disabled"] if jenis == self.filter_riwayat_aktif else ["!disabled"])
+
         riwayat = self.stok_service.riwayat_mutasi(
             role=self.role_aktif, filter_jenis=self.filter_riwayat_aktif
         )
         self.tabel_riwayat.muat_data(riwayat)
+        if not riwayat:
+            self.var_status_riwayat.set(
+                f"Belum ada riwayat transaksi untuk filter '{self.filter_riwayat_aktif}'."
+            )
+        else:
+            self.var_status_riwayat.set(
+                f"Filter aktif: {self.filter_riwayat_aktif} ({len(riwayat)} transaksi)."
+            )
 
     def muat_laporan_pandas(self) -> None:
         if self.role_aktif != ROLE_OWNER:

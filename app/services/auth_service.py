@@ -3,9 +3,16 @@ Modul Autentikasi PIN dan Kontrol Hak Akses Peran (Pertemuan 9 & 10)
 PIC: YUKEN VELINO (15260767) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
-import hmac
+import math
+import time
 
-from app.database.db_manager import DatabaseManager, hash_pin
+from app.database.db_manager import (
+    DEFAULT_PIN_KARYAWAN,
+    DEFAULT_PIN_OWNER,
+    DatabaseManager,
+    hash_pin,
+    verifikasi_hash_pin,
+)
 from app.services.validator import ValidationError, validasi_pin, validasi_role
 
 ROLE_OWNER = "OWNER"
@@ -36,13 +43,38 @@ HAK_AKSES = {
 class AuthService:
     """Layanan verifikasi PIN dan pemeriksaan izin fitur berdasarkan peran."""
 
-    def __init__(self, db: DatabaseManager) -> None:
+    def __init__(
+        self,
+        db: DatabaseManager,
+        maks_percobaan: int = 5,
+        durasi_kunci_detik: int = 30,
+    ) -> None:
         self.db = db
+        self.maks_percobaan = maks_percobaan
+        self.durasi_kunci_detik = durasi_kunci_detik
+        self._gagal_beruntun: dict[str, int] = {}
+        self._terkunci_hingga: dict[str, float] = {}
+
+    def _sisa_kunci(self, role: str) -> int:
+        batas = self._terkunci_hingga.get(role, 0.0)
+        selisih = batas - time.monotonic()
+        if selisih > 0:
+            return int(math.ceil(selisih))
+        if batas > 0.0:
+            self._terkunci_hingga.pop(role, None)
+            self._gagal_beruntun[role] = 0
+        return 0
 
     def verifikasi_login(self, role: str, pin: str) -> tuple[bool, str]:
         """Memverifikasi kombinasi peran dan PIN terhadap hash di basis data."""
         try:
             role_bersih = validasi_role(role)
+            sisa_detik = self._sisa_kunci(role_bersih)
+            if sisa_detik > 0:
+                return (
+                    False,
+                    f"Terlalu banyak percobaan PIN salah. Tunggu {sisa_detik} detik.",
+                )
             pin_bersih = validasi_pin(pin)
         except ValidationError as err:
             return False, str(err)
@@ -51,11 +83,37 @@ class AuthService:
         if not hash_tersimpan:
             return False, f"Pengaturan PIN untuk peran {role_bersih} belum tersedia."
 
-        hash_input = hash_pin(pin_bersih, role_bersih)
-        if not hmac.compare_digest(hash_tersimpan, hash_input):
-            return False, "PIN tidak sesuai. Silakan periksa kembali."
+        if not verifikasi_hash_pin(pin_bersih, role_bersih, hash_tersimpan):
+            hitungan = self._gagal_beruntun.get(role_bersih, 0) + 1
+            self._gagal_beruntun[role_bersih] = hitungan
+            if hitungan >= self.maks_percobaan:
+                self._terkunci_hingga[role_bersih] = (
+                    time.monotonic() + self.durasi_kunci_detik
+                )
+                return (
+                    False,
+                    f"PIN salah {self.maks_percobaan} kali. "
+                    f"Coba lagi dalam {self.durasi_kunci_detik} detik.",
+                )
+            sisa_coba = self.maks_percobaan - hitungan
+            return False, f"PIN tidak sesuai. Sisa percobaan: {sisa_coba}."
 
+        self._gagal_beruntun[role_bersih] = 0
+        self._terkunci_hingga.pop(role_bersih, None)
         return True, f"Berhasil masuk sebagai {role_bersih}."
+
+    def masih_pakai_pin_bawaan(self) -> bool:
+        """Mengembalikan True bila salah satu peran masih memakai PIN bawaan awal."""
+        hash_owner = self.db.get_pin_hash(ROLE_OWNER)
+        hash_karyawan = self.db.get_pin_hash(ROLE_KARYAWAN)
+        owner_default = bool(
+            hash_owner and verifikasi_hash_pin(DEFAULT_PIN_OWNER, ROLE_OWNER, hash_owner)
+        )
+        karyawan_default = bool(
+            hash_karyawan
+            and verifikasi_hash_pin(DEFAULT_PIN_KARYAWAN, ROLE_KARYAWAN, hash_karyawan)
+        )
+        return owner_default or karyawan_default
 
     def punya_izin(self, role: str, fitur: str) -> bool:
         """Mengembalikan True jika peran memiliki hak akses atas fitur tertentu."""
@@ -90,8 +148,8 @@ class AuthService:
             return False, str(err)
 
         hash_owner = self.db.get_pin_hash(ROLE_OWNER)
-        if not hash_owner or not hmac.compare_digest(
-            hash_owner, hash_pin(pin_lama_bersih, ROLE_OWNER)
+        if not hash_owner or not verifikasi_hash_pin(
+            pin_lama_bersih, ROLE_OWNER, hash_owner
         ):
             return False, "PIN Owner saat ini tidak sesuai."
 
