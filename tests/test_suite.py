@@ -1,0 +1,245 @@
+"""
+Suite Pengujian Menyeluruh Backend Fase 2 (SQLite3, Validasi, Auth PIN, dan StokService)
+PIC: YUKEN VELINO (15260767) - Kelompok 4 Dasar Pemrograman 15.1C.30
+"""
+
+from pathlib import Path
+import tempfile
+import unittest
+
+from app.database.db_manager import (
+    DEFAULT_PIN_KARYAWAN,
+    DEFAULT_PIN_OWNER,
+    DatabaseManager,
+)
+from app.services.auth_service import ROLE_KARYAWAN, ROLE_OWNER, AuthService
+from app.services.stok_service import StokService
+from app.services.validator import (
+    ValidationError,
+    validasi_bilangan_bulat,
+    validasi_kode_barang,
+    validasi_pin,
+)
+
+
+class TestFase2BackendSuite(unittest.TestCase):
+    def setUp(self):
+        self._tmp_dir = tempfile.TemporaryDirectory()
+        self.db_path = Path(self._tmp_dir.name) / "test_stok.db"
+        self.db = DatabaseManager(self.db_path)
+        self.db.init_db(seed_awal=True)
+        self.auth = AuthService(self.db)
+        self.service = StokService(self.db, self.auth)
+
+    def tearDown(self):
+        self._tmp_dir.cleanup()
+
+    def test_01_inisialisasi_db_dan_idempoten(self):
+        with self.db.get_connection() as conn:
+            tabel = {
+                row["name"]
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+        self.assertTrue({"barang", "riwayat_transaksi", "pengaturan_akses"}.issubset(tabel))
+        self.assertEqual(len(self.db.get_semua_barang()), 3)
+        self.assertEqual(len(self.db.get_riwayat_mutasi()), 3)
+
+        # Pemanggilan ulang tidak menggandakan data awal
+        self.db.init_db(seed_awal=True)
+        self.assertEqual(len(self.db.get_semua_barang()), 3)
+        self.assertEqual(len(self.db.get_riwayat_mutasi()), 3)
+
+    def test_02_validasi_input(self):
+        with self.assertRaises(ValidationError):
+            validasi_kode_barang("")
+        with self.assertRaises(ValidationError):
+            validasi_kode_barang("ATK-01!")
+        self.assertEqual(validasi_kode_barang(" atk99 "), "ATK99")
+
+        with self.assertRaises(ValidationError):
+            validasi_bilangan_bulat("abc", "Harga")
+        with self.assertRaises(ValidationError):
+            validasi_bilangan_bulat("-5", "Harga", min_val=0)
+        with self.assertRaises(ValidationError):
+            validasi_bilangan_bulat("0", "Jumlah", min_val=1)
+        self.assertEqual(validasi_bilangan_bulat("15", "Jumlah", min_val=1), 15)
+
+        with self.assertRaises(ValidationError):
+            validasi_pin("123")
+        with self.assertRaises(ValidationError):
+            validasi_pin("12ab")
+        self.assertEqual(validasi_pin("123456"), "123456")
+
+    def test_03_autentikasi_pin_dan_hak_akses(self):
+        ok_owner, _ = self.auth.verifikasi_login(ROLE_OWNER, DEFAULT_PIN_OWNER)
+        ok_karyawan, _ = self.auth.verifikasi_login(ROLE_KARYAWAN, DEFAULT_PIN_KARYAWAN)
+        gagal_pin, _ = self.auth.verifikasi_login(ROLE_OWNER, "9999")
+        self.assertTrue(ok_owner)
+        self.assertTrue(ok_karyawan)
+        self.assertFalse(gagal_pin)
+
+        self.assertTrue(self.auth.punya_izin(ROLE_OWNER, "lihat_harga_beli"))
+        self.assertTrue(self.auth.punya_izin(ROLE_OWNER, "akses_laporan_pandas"))
+        self.assertFalse(self.auth.punya_izin(ROLE_KARYAWAN, "lihat_harga_beli"))
+        self.assertFalse(self.auth.punya_izin(ROLE_KARYAWAN, "kelola_barang"))
+        self.assertTrue(self.auth.punya_izin(ROLE_KARYAWAN, "transaksi_mutasi"))
+
+        tolak_karyawan, _ = self.auth.ubah_pin(
+            ROLE_KARYAWAN, ROLE_KARYAWAN, DEFAULT_PIN_OWNER, "5678"
+        )
+        self.assertFalse(tolak_karyawan)
+
+        sukses_ubah, _ = self.auth.ubah_pin(
+            ROLE_OWNER, ROLE_KARYAWAN, DEFAULT_PIN_OWNER, "5678"
+        )
+        self.assertTrue(sukses_ubah)
+        self.assertFalse(self.auth.verifikasi_login(ROLE_KARYAWAN, DEFAULT_PIN_KARYAWAN)[0])
+        self.assertTrue(self.auth.verifikasi_login(ROLE_KARYAWAN, "5678")[0])
+
+    def test_04_crud_dan_isolasi_peran(self):
+        # Karyawan ditolak menambah, mengubah, atau menghapus barang
+        tolak_tambah, _ = self.service.tambah_barang_baru(
+            ROLE_KARYAWAN,
+            {
+                "kode_barang": "BRG01",
+                "nama_barang": "Spidol",
+                "kategori": "ATK",
+                "satuan": "Pcs",
+                "harga_beli": 4000,
+                "harga_jual": 6000,
+                "stok": 10,
+                "min_stok": 3,
+            },
+        )
+        self.assertFalse(tolak_tambah)
+
+        # Owner berhasil menambah barang
+        ok_tambah, _ = self.service.tambah_barang_baru(
+            ROLE_OWNER,
+            {
+                "kode_barang": "brg01",
+                "nama_barang": "Spidol Snowman",
+                "kategori": "ATK",
+                "satuan": "Pcs",
+                "harga_beli": 4000,
+                "harga_jual": 6000,
+                "stok": 10,
+                "min_stok": 3,
+            },
+        )
+        self.assertTrue(ok_tambah)
+
+        # Kode duplikat ditolak
+        dup_tambah, pesan_dup = self.service.tambah_barang_baru(
+            ROLE_OWNER,
+            {
+                "kode_barang": "BRG01",
+                "nama_barang": "Duplikat",
+                "kategori": "ATK",
+                "satuan": "Pcs",
+                "harga_beli": 1000,
+                "harga_jual": 2000,
+                "stok": 1,
+                "min_stok": 1,
+            },
+        )
+        self.assertFalse(dup_tambah)
+        self.assertIn("sudah terdaftar", pesan_dup)
+
+        # Isolasi tampilan data untuk Karyawan
+        daftar_karyawan = self.service.daftar_barang(ROLE_KARYAWAN)
+        self.assertTrue(all(item["harga_beli"] is None for item in daftar_karyawan))
+        ringkas_karyawan = self.service.ringkasan(ROLE_KARYAWAN)
+        self.assertIsNone(ringkas_karyawan["total_aset"])
+
+        # Owner melihat harga beli & total modal
+        daftar_owner = self.service.daftar_barang(ROLE_OWNER, kata_kunci="BRG01")
+        self.assertEqual(len(daftar_owner), 1)
+        self.assertEqual(daftar_owner[0]["harga_beli"], 4000)
+
+        barang_id = daftar_owner[0]["id"]
+        self.assertFalse(
+            self.service.ubah_barang(
+                ROLE_KARYAWAN,
+                barang_id,
+                {
+                    "nama_barang": "Ubah Paksa",
+                    "kategori": "ATK",
+                    "satuan": "Pcs",
+                    "harga_beli": 100,
+                    "harga_jual": 200,
+                    "min_stok": 1,
+                },
+            )[0]
+        )
+        self.assertTrue(
+            self.service.ubah_barang(
+                ROLE_OWNER,
+                barang_id,
+                {
+                    "nama_barang": "Spidol Permanen",
+                    "kategori": "ATK",
+                    "satuan": "Pcs",
+                    "harga_beli": 4500,
+                    "harga_jual": 7000,
+                    "min_stok": 4,
+                },
+            )[0]
+        )
+        self.assertEqual(self.db.get_barang_by_id(barang_id)["nama_barang"], "Spidol Permanen")
+
+        self.assertFalse(self.service.hapus_barang(ROLE_KARYAWAN, barang_id)[0])
+        self.assertTrue(self.service.hapus_barang(ROLE_OWNER, barang_id)[0])
+        self.assertIsNone(self.db.get_barang_by_id(barang_id))
+
+    def test_05_mutasi_anti_stok_minus_pelaku_dan_status_kritis(self):
+        krt01 = self.db.get_barang_by_kode("KRT01")
+        self.assertIsNotNone(krt01)
+        barang_id = krt01["id"]
+
+        # Barang masuk oleh Karyawan
+        ok_masuk, _ = self.service.transaksi_masuk(
+            ROLE_KARYAWAN, barang_id, "5", "Restock Pagi"
+        )
+        self.assertTrue(ok_masuk)
+        self.assertEqual(self.db.get_barang_by_id(barang_id)["stok"], 15)
+
+        # Anti-stok minus: jumlah keluar melebihi stok 15 harus ditolak
+        jumlah_log_sebelum = len(self.service.riwayat_mutasi(ROLE_OWNER))
+        ok_minus, pesan_minus = self.service.transaksi_keluar(
+            ROLE_KARYAWAN, barang_id, 50, "Pembelian Besar"
+        )
+        self.assertFalse(ok_minus)
+        self.assertIn("Stok tidak mencukupi", pesan_minus)
+        self.assertEqual(self.db.get_barang_by_id(barang_id)["stok"], 15)
+        self.assertEqual(len(self.service.riwayat_mutasi(ROLE_OWNER)), jumlah_log_sebelum)
+
+        # Barang keluar valid hingga menyentuh batas min_stok (3) -> status KRITIS
+        ok_keluar, _ = self.service.transaksi_keluar(
+            ROLE_KARYAWAN, barang_id, 12, "Penjualan Toko"
+        )
+        self.assertTrue(ok_keluar)
+        krt_baru = self.service.daftar_barang(ROLE_OWNER, kata_kunci="KRT01")[0]
+        self.assertEqual(krt_baru["stok"], 3)
+        self.assertEqual(krt_baru["status"], "KRITIS")
+
+        # Cek jejak pelaku & filter riwayat
+        log_keluar = self.service.riwayat_mutasi(ROLE_OWNER, filter_jenis="KELUAR")
+        self.assertEqual(len(log_keluar), 1)
+        self.assertEqual(log_keluar[0]["pelaku"], ROLE_KARYAWAN)
+        log_masuk = self.service.riwayat_mutasi(ROLE_OWNER, filter_jenis="MASUK")
+        self.assertEqual(len(log_masuk), 4)
+
+    def test_06_akurasi_total_aset_modal(self):
+        # Data awal: (15*3500) + (4*2500) + (10*42000) = 52500 + 10000 + 420000 = 482500
+        ringkas = self.service.ringkasan(ROLE_OWNER)
+        self.assertEqual(ringkas["total_sku"], 3)
+        self.assertEqual(ringkas["total_unit"], 29)
+        self.assertEqual(ringkas["total_kritis"], 1)
+        self.assertEqual(ringkas["total_aset"], 482500)
+
+
+if __name__ == "__main__":
+    unittest.main()
