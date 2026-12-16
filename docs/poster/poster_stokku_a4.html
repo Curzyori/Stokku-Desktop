@@ -29,7 +29,7 @@
     .poster {
       width: 210mm;
       height: 297mm;
-      padding: 11mm 13mm 9mm 13mm;
+      padding: 9.5mm 13mm 8mm 13mm;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -364,6 +364,32 @@
     .poster-footer strong {
       color: #14532D;
     }
+
+    .qr-block {
+      display: flex;
+      align-items: center;
+      gap: 2.5mm;
+    }
+
+    .qr-img {
+      width: 14.5mm;
+      height: 14.5mm;
+      border: 1px solid #DCE1E7;
+      border-radius: 1.2mm;
+      padding: 0.6mm;
+      background-color: #FFFFFF;
+      display: block;
+    }
+
+    .qr-text {
+      line-height: 1.35;
+    }
+
+    .qr-text .qr-title {
+      font-weight: 700;
+      color: #14532D;
+      font-size: 7.5pt;
+    }
   </style>
 </head>
 <body>
@@ -520,7 +546,13 @@
       </div>
 
       <footer class="poster-footer">
-        <span>Repositori: <strong>github.com/Curzyori/Stokku-Desktop</strong></span>
+        <div class="qr-block">
+          <img class="qr-img" src="../assets/qr_github.png" alt="QR Code Repositori GitHub Stokku Desktop" />
+          <div class="qr-text">
+            <div class="qr-title">Scan untuk melihat kode sumber &amp; rilis</div>
+            <div><strong>github.com/Curzyori/Stokku-Desktop</strong></div>
+          </div>
+        </div>
         <span>Proyek Tugas Akhir Dasar Pemrograman | UBSI 2026</span>
       </footer>
     </section>
