@@ -1,9 +1,7 @@
 # MAKALAH TUGAS PROYEK DASAR PEMROGRAMAN (KODE: 894)
 
-> **Status berkas: DRAF.**
-> Naskah ini belum final. Bab I dan Bab II masih berisi materi progres UTS Pertemuan 1 sampai 7.
-> Bab III, daftar pustaka, dan lampiran akan dilengkapi menjelang UAS (P13 dan P14),
-> termasuk penambahan bab untuk basis data SQLite dan antarmuka Tkinter.
+> **Status berkas: FINAL (Evaluasi UAS, Pertemuan 1 s.d. 16).**
+> Mencakup implementasi lengkap Fase 1 (CLI in-memory dan analisis Pandas UTS) serta Fase 2 (basis data SQLite3 permanen, kontrol akses peran Owner dan Karyawan berbasis PIN, antarmuka desktop Tkinter, ekspor laporan CSV, dan poster A4).
 
 ---
 
@@ -22,9 +20,9 @@
 
 | No | NIM | Nama Mahasiswa | Peran & Tanggung Jawab |
 | :---: | :---: | :--- | :--- |
-| 1. | **15260767** | **YUKEN VELINO** | Project Lead, Backend Logic, Validasi & Test Runner |
-| 2. | **15260673** | **MAHARDIKA ATHAILLAH** | User Interface (CLI/GUI) & Desain Presentasi |
-| 3. | **15260847** | **RENKYNA AFTANIA NASUTION** | Modul Analisis Pandas (P7) & Penyusunan Makalah |
+| 1. | **15260767** | **YUKEN VELINO** | Project Lead, Backend, SQLite3, Validasi, Auth PIN & Test Suite |
+| 2. | **15260673** | **MAHARDIKA ATHAILLAH** | Antarmuka Desktop Tkinter, CLI Display, Poster A4 & Presentasi |
+| 3. | **15260847** | **RENKYNA AFTANIA NASUTION** | Modul Analisis & Ekspor Pandas serta Penyusunan Makalah Resmi |
 
 **Dosen Pengampu:**  
 **Ali Mustopa, M.Kom** (Kode Dosen: AOP)
@@ -37,18 +35,18 @@
 
 ## KATA PENGANTAR
 
-Puji syukur kami panjatkan ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat, taufik, dan hidayah-Nya, sehingga kami dapat menyelesaikan makalah tugas proyek mata kuliah **Dasar Pemrograman (Kode: 894)** yang berjudul **"Rancang Bangun Aplikasi Manajemen Persediaan Gudang UMKM Berbasis Python (Stokku Desktop)"** tepat pada waktunya.
+Puji syukur kami panatkan ke hadirat Tuhan Yang Maha Esa atas rahmat-Nya sehingga kami dapat menyelesaikan makalah tugas proyek mata kuliah **Dasar Pemrograman (Kode: 894)** berjudul **"Rancang Bangun Aplikasi Manajemen Persediaan Gudang UMKM Berbasis Python (Stokku Desktop)"**.
 
-Makalah dan aplikasi ini dirancang sebagai implementasi konkret dari capaian pembelajaran silabus perkuliahan Dasar Pemrograman di Universitas Bina Sarana Informatika (UBSI), khususnya materi Pertemuan 1 hingga Pertemuan 7 untuk evaluasi Ujian Tengah Semester (UTS), serta fondasi modular menuju Ujian Akhir Semester (UAS). Proyek ini berfokus pada digitalisasi pencatatan stok fisik, mitigasi kesalahan pembukuan manual, pencegahan stok minus (*anti-stok minus*), serta pelaporan analisis data persediaan berbasis pustaka Pandas.
+Makalah dan perangkat lunak ini disusun untuk memenuhi capaian pembelajaran silabus Dasar Pemrograman di Universitas Bina Sarana Informatika (UBSI) dari Pertemuan 1 hingga Pertemuan 16. Pada Fase 1 (UTS), aplikasi dibangun dalam bentuk antarmuka terminal (CLI) dengan penyimpanan memori dan analisis data Pandas. Pada Fase 2 (UAS), sistem ditingkatkan menjadi aplikasi desktop berbasis `tkinter` dan `ttk.Treeview`, penyimpanan permanen `sqlite3`, pemisahan hak akses peran **Owner** dan **Karyawan** berbasis PIN, serta ekspor laporan ke format CSV.
 
-Dalam proses penyusunan makalah dan pengembangan aplikasi ini, kami menyampaikan ucapan terima kasih yang sebesar-besarnya kepada:
-1. Bapak **Ali Mustopa, M.Kom (AOP)** selaku Dosen Pengampu mata kuliah Dasar Pemrograman kelas 15.1C.30 yang senantiasa membimbing, mengarahkan, dan memberikan wawasan keilmuan pemrograman kepada kami.
-2. Rekan-rekan mahasiswa kelas **15.1C.30 Program Studi Teknik Informatika UBSI** atas kerja sama, diskusi, dan kebersamaan yang terjalin selama perkuliahan.
-3. Orang tua dan keluarga tercinta yang senantiasa memberikan doa, motivasi, dan dukungan moral maupun materiil.
+Dalam proses penyusunan makalah dan pengembangan aplikasi ini, kami menyampaikan terima kasih kepada:
+1. Bapak **Ali Mustopa, M.Kom (AOP)** selaku Dosen Pengampu mata kuliah Dasar Pemrograman kelas 15.1C.30 yang telah membimbing dan mengarahkan pengerjaan proyek dari tahap perencanaan hingga evaluasi akhir.
+2. Rekan-rekan mahasiswa kelas **15.1C.30 Program Studi Teknik Informatika UBSI** atas diskusi dan masukan selama perkuliahan.
+3. Orang tua dan keluarga atas dukungan serta doa yang diberikan.
 
-Kami menyadari sepenuhnya bahwa makalah ini masih memiliki ruang penyempurnaan. Oleh karena itu, kami mengharapkan kritik dan saran yang membangun dari Dosen Pengampu dan pembaca demi kesempurnaan pengembangan sistem ini pada fase berikutnya.
+Kami menyadari makalah ini masih memiliki ruang perbaikan. Kritik dan saran dari Dosen Pengampu maupun pembaca sangat kami harapkan untuk pengembangan perangkat lunak pada proyek berikutnya.
 
-Jakarta, 11 November 2026  
+Jakarta, 16 Desember 2026  
 **Tim Penyusun (Kelompok 4)**
 
 ---
@@ -64,192 +62,197 @@ Jakarta, 11 November 2026
   - 1.3 Ruang Lingkup dan Batasan Masalah
   - 1.4 Metode Pengembangan Perangkat Lunak
 - **BAB II: PEMBAHASAN**
-  - 2.1 Analisis Kebutuhan Sistem (*Software Requirements*)
-  - 2.2 Perancangan Struktur Data dan Arsitektur Logika
-  - 2.3 Pemetaan Implementasi Terhadap Silabus Perkuliahan UBSI (P01 - P07)
-  - 2.4 Modul Analisis Data Tabular Berbasis Pandas (Pertemuan 7)
-  - 2.5 Hasil Pengujian Sistem dan Verifikasi Kasus Uji (TC-01 s.d. TC-07)
-  - 2.6 Desain Transisi Menuju Fase 2 (SQLite & GUI Tkinter)
+  - 2.1 Analisis Kebutuhan, Aturan Bisnis, dan Kontrol Akses Peran
+  - 2.2 Perancangan Basis Data Relasional SQLite3 (Fase 2)
+  - 2.3 Arsitektur Modular dan Desain Antarmuka Desktop Tkinter
+  - 2.4 Pemetaan Implementasi Terhadap Silabus Perkuliahan UBSI (P01 - P16)
+  - 2.5 Modul Analisis Tabular dan Ekspor CSV Berbasis Pandas
+  - 2.6 Hasil Pengujian Sistem Menyeluruh (35 Kasus Uji)
 - **BAB III: PENUTUP**
   - 3.1 Kesimpulan
   - 3.2 Saran Pengembangan
 - **DAFTAR PUSTAKA**
 - **LAMPIRAN**
-  - Lampiran 1: Cuplikan Kode Sumber Modul Inti
-  - Lampiran 2: Log Eksekusi Pengujian Otomatis
+  - Lampiran 1: Cuplikan Kode Inti Basis Data, Autentikasi PIN, dan Pelaporan Pandas
+  - Lampiran 2: Ringkasan Hasil Eksekusi 35 Pengujian
 
 ---
 
 ## BAB I: PENDAHULUAN
 
 ### 1.1 Latar Belakang Masalah
-Usaha Mikro, Kecil, dan Menengah (UMKM) merupakan pilar penggerak ekonomi nasional yang mendominasi aktivitas perdagangan di Indonesia. Kendati demikian, sebagian besar pelaku UMKM, seperti toko kelontong, kios alat tulis kantor (ATK), dan distributor skala rumahan, masih mengandalkan sistem pencatatan manual berbasis buku fisik (*paper-based inventory log*) untuk mencatat arus keluar masuk barang.
+Usaha Mikro, Kecil, dan Menengah (UMKM), seperti toko kelontong, kios alat tulis kantor (ATK), dan distributor skala rumahan, sebagian besar masih mengandalkan buku catatan fisik untuk merekam arus keluar-masuk barang. Pola pencatatan manual tersebut memunculkan empat kendala operasional:
+1. **Ketiadaan Visibilitas Stok Riil:** Pemilik usaha harus menghitung fisik barang di rak (*stock opname*) hanya untuk mengetahui sisa stok saat itu.
+2. **Keterlambatan Pemesanan Ulang:** Barang habis di rak baru disadari setelah pelanggan menanyakan barang tersebut, karena tidak ada penanda batas minimum stok aman.
+3. **Selisih Stok Tidak Terlacak:** Barang rusak, kedaluwarsa, atau pemakaian internal toko sering terlewat dicatat, sehingga saldo persediaan tidak cocok dengan kondisi gudang.
+4. **Ketidakpastian Nilai Modal Tertahan:** Pemilik usaha kesulitan menghitung total modal belanja yang masih tersimpan dalam bentuk barang tanpa menjumlahkan harga beli satu per satu.
 
-Pola pencatatan konvensional tersebut menimbulkan berbagai masalah operasional yang merugikan, antara lain:
-1. **Ketiadaan Visibilitas Stok Riil:** Pemilik usaha tidak dapat mengetahui sisa persediaan fisik secara akurat tanpa melakukan penghitungan fisik manual (*stock opname*) yang menyita waktu.
-2. **Keterlambatan Pengadaan Kembali (*Stockout*):** Sering terjadi kehabisan barang di rak penjualan karena tidak adanya mekanisme peringatan dini saat stok telah mencapai batas minimum aman.
-3. **Penyusutan dan Selisih Stok yang Tidak Terlacak:** Arus keluar barang akibat kerusakan fisik, kedaluwarsa, atau pemakaian internal sering kali luput dicatat sehingga menimbulkan ketidakcocokan saldo modal.
-4. **Ketidakpastian Nilai Aset Modal:** Pelaku usaha kesulitan menghitung secara agregat berapa nilai modal belanja yang saat ini tertahan dalam bentuk persediaan barang di gudang.
-
-Untuk menjawab permasalahan tersebut, dirancanglah **Stokku Desktop**, sebuah aplikasi manajemen persediaan dan pencatatan mutasi barang berbasis bahasa pemrograman Python. Sistem ini dirancang dengan prinsip *offline-first* (beroperasi mandiri tanpa ketergantungan koneksi internet), berkohesi tinggi, dan mengutamakan stabilitas eksekusi dengan validasi input yang ketat.
+Untuk menjawab keempat kendala tersebut, dikembangkan **Stokku Desktop**, aplikasi desktop manajemen persediaan dan pencatatan mutasi gudang berbasis Python. Aplikasi ini berjalan sepenuhnya luring (*offline-first*) tanpa server dan tanpa koneksi internet, menjaga agar stok tidak pernah bernilai negatif, membedakan hak akses antara pemilik usaha (*Owner*) dan staf gudang (*Karyawan*), serta menyimpan data secara permanen di komputer pengguna.
 
 ### 1.2 Maksud dan Tujuan
-Maksud dan tujuan dari penyusunan makalah serta rancang bangun aplikasi Stokku Desktop adalah:
-1. **Memenuhi Capaian Akademik:** Memenuhi tugas proyek mata kuliah Dasar Pemrograman (Kode: 894) di Universitas Bina Sarana Informatika untuk evaluasi Ujian Tengah Semester (UTS, P08) dan Ujian Akhir Semester (UAS, P16).
-2. **Sentralisasi Data Persediaan:** Mengintegrasikan pencatatan master produk, saldo barang masuk, dan mutasi barang keluar dalam satu platform terpadu.
-3. **Penerapan Proteksi Anti-Stok Minus:** Mengimplementasikan logika kondisional yang menolak transaksi pengeluaran secara otomatis jika kuantitas yang diminta melebihi saldo fisik riil di gudang.
-4. **Pemberian Indikator Stok Kritis Otomatis:** Memberikan penanda visual instan `[KRITIS]` pada tabel terminal apabila kuantitas stok berada pada atau di bawah batas minimum (`stok <= min_stok`).
-5. **Kalkulasi Nilai Aset Modal:** Menghitung akumulasi total unit fisik dan estimasi nilai kapitalisasi modal barang secara terotomasi dengan rumus matematis $\sum (\text{stok} \times \text{harga beli})$.
-6. **Eksplorasi Analisis Tabular Pandas:** Menerapkan pustaka Pandas untuk menyusun analisis agregasi data dua dimensi, pengelompokan kategori (*groupby*), dan penyaringan riwayat transaksi (pemenuhan silabus P07).
+Maksud dan tujuan penyusunan makalah serta rancang bangun Stokku Desktop adalah:
+1. **Memenuhi Capaian Akademik:** Mengimplementasikan seluruh materi silabus Dasar Pemrograman (Kode: 894) dari Pertemuan 1 sampai Pertemuan 16 untuk penilaian UTS dan UAS.
+2. **Sentralisasi dan Persistensi Data:** Menyimpan data master barang, riwayat mutasi keluar-masuk, dan pengaturan akses secara permanen pada berkas basis data lokal `stok_gudang.db` (SQLite3).
+3. **Proteksi Anti-Stok Minus:** Menolak transaksi pengeluaran barang secara otomatis jika kuantitas yang diminta melebihi sisa stok fisik di gudang (`stok >= 0`).
+4. **Peringatan Stok Kritis Otomatis:** Menandai barang berstatus `[KRITIS]` dengan sorotan warna merah pada tabel saat `stok <= min_stok`.
+5. **Pemisahan Peran Berbasis PIN:** Melindungi data sensitif toko (harga beli modal, total nilai aset gudang, ubah/hapus barang, serta laporan laba) agar hanya dapat diakses oleh **Owner**, sedangkan **Karyawan** fokus pada operasional pencatatan masuk/keluar barang.
+6. **Analisis dan Ekspor Data Pandas:** Menyediakan ringkasan statistik deskriptif, rekapitulasi per kategori (`groupby`), dan ekspor laporan ke berkas CSV yang aman dari injeksi formula.
 
 ### 1.3 Ruang Lingkup dan Batasan Masalah
-Agar penelitian dan pengembangan perangkat lunak tetap terfokus dan selaras dengan batasan akademik perkuliahan semester 1, ruang lingkup aplikasi dibatasi sebagai berikut:
-1. **Fase 1 (UTS - Pertemuan 1 s.d. 7):**
-   - Berjalan pada antarmuka baris perintah (*Command Line Interface* / CLI).
-   - Menggunakan struktur data memori (*in-memory*) berupa *list of dictionaries* untuk master barang dan *list of tuples* untuk log mutasi.
-   - Pustaka eksternal dibatasi hanya pada `pandas` untuk kebutuhan analisis statistik data tabular pertemuan 7.
-2. **Fase 2 (UAS - Pertemuan 9 s.d. 16):**
-   - Pengembangan antarmuka desktop berbasis grafis (*Graphical User Interface* / GUI) menggunakan pustaka bawaan `tkinter` dan komponen `ttk.Treeview`.
-   - Penyimpanan data permanen berbasis basis data relasional `sqlite3` lokal (`stok_gudang.db`).
+Ruang lingkup aplikasi ditetapkan sesuai batasan akademik semester 1 sebagai berikut:
+1. **Fase 1 (UTS, Pertemuan 1 s.d. 8 | Folder `progress_p7/`):**
+   - Antarmuka baris perintah (CLI) di terminal dengan 8 pilihan menu (`0` s.d. `7`).
+   - Penyimpanan sementara di memori (*list of dictionaries* untuk barang dan *list of tuples* untuk log mutasi).
+2. **Fase 2 (UAS, Pertemuan 9 s.d. 16 | Folder `app/`, `main.py`, dan `docs/poster/`):**
+   - Antarmuka desktop grafis (GUI) menggunakan pustaka standar `tkinter` dan `ttk.Treeview`.
+   - Basis data relasional lokal `sqlite3` (`stok_gudang.db`) dengan transaksi atomik `commit`/`rollback`.
+   - Kontrol akses 2 peran tetap (`OWNER` dan `KARYAWAN`) dengan PIN 4 sampai 6 digit.
+   - Poster proyek ukuran A4 siap cetak (PDF dan PNG) di `docs/poster/`.
 3. **Batasan Sistem (*Non-Goals*):**
-   - Tidak mencakup sistem kasir Point of Sale (POS) kompleks, transaksi pembayaran tunai/nontunai, atau pencetakan struk termal.
-   - Tidak memerlukan arsitektur jaringan *client-server*, sinkronisasi komputasi awan (*cloud*), maupun pemindai kode batang eksternal (*barcode scanner*).
+   - Tidak mencakup sistem kasir Point of Sale (POS), pembayaran nontunai, atau pencetakan struk termal.
+   - Tidak memerlukan jaringan *client-server*, sinkronisasi *cloud*, maupun pemindai kode batang eksternal.
 
 ### 1.4 Metode Pengembangan Perangkat Lunak
-Pengembangan aplikasi Stokku Desktop menerapkan pendekatan bertahap berbasis modul (*modular development*) yang dipadukan dengan siklus *Test-Driven Development* (TDD):
-1. **Analisis Kebutuhan:** Merumuskan dokumen spesifikasi (*Product Requirement Document* / PRD) dan pembagian matriks tanggung jawab (*Task Matrix*).
-2. **Perancangan Modul Terisolasi:** Membagi kode sumber menjadi modul-modul independen untuk mencegah konflik penggabungan kode (*zero merge conflicts*) antaranggota tim:
-   - Modul Penyimpanan Memori: `progress_p7/data_store.py` (PIC: Yuken Velino)
-   - Modul Validasi Input & Kode: `progress_p7/validasi.py` (PIC: Yuken Velino)
-   - Modul Mesin Logika Stok & Aset: `progress_p7/engine_stok.py` (PIC: Yuken Velino)
-   - Modul Antarmuka Teks CLI: `progress_p7/display_cli.py` (PIC: Mahardika Athaillah)
-   - Modul Analisis Pandas: `progress_p7/laporan_pandas.py` (PIC: Renkyna Aftania Nasution)
-   - Modul Pengujian Otomatis: `progress_p7/test_skenario.py` (PIC: Yuken Velino)
-   - Modul Titik Masuk Utama: `progress_p7/main_p7.py` (Integrator Sistem)
-3. **Pengujian Verifikasi Otomatis:** Menjalankan 7 skenario pengujian transaksi (TC-01 hingga TC-07) untuk memastikan keandalan logika tanpa intervensi input manual.
+Pengembangan Stokku Desktop menerapkan pendekatan modular (*modular development*) dengan pembagian berkas terisolasi untuk mencegah konflik penggabungan kode pada Git:
+1. **Lapisan Basis Data (`app/database/db_manager.py`, PIC: Yuken Velino):** Koneksi SQLite3, pembuatan skema 3 tabel, *seeding* awal, dan kueri berparameter.
+2. **Lapisan Layanan & Validasi (`app/services/`, PIC: Yuken Velino):** Validasi input (`validator.py`), autentikasi PIN serta kontrol izin (`auth_service.py`), dan layanan mutasi stok (`stok_service.py`).
+3. **Lapisan Pelaporan (`app/reports/pandas_reporter.py`, PIC: Renkyna Aftania Nasution):** Pengolahan DataFrame Pandas, agregasi kategori, statistik deskriptif, dan ekspor CSV.
+4. **Lapisan Antarmuka & Poster (`app/ui/` dan `docs/poster/`, PIC: Mahardika Athaillah):** Dialog login PIN, tabel `ttk.Treeview`, dialog form tambah/ubah/mutasi, jendela utama, dan poster A4.
+5. **Pengujian Otomatis (`tests/` dan `progress_p7/test_skenario.py`):** Verifikasi regresi menyeluruh sebanyak 35 pengujian terotomatisasi.
 
 ---
 
 ## BAB II: PEMBAHASAN
 
-### 2.1 Analisis Kebutuhan Sistem
-Aplikasi Stokku Desktop dirancang dengan berpegang pada 5 aturan bisnis (*business rules*) fundamental:
-1. **Keunikan Kode Barang:** Setiap barang wajib memiliki identitas kode alfanumerik yang unik dan bersifat tidak peka huruf besar-kecil (*case-insensitive*). Sistem secara otomatis mengonversi kode masukan ke huruf kapital (misal: `atk01` menjadi `ATK01`).
-2. **Validitas Nilai Angka Non-Negatif:**
-   - Kuantitas stok awal, harga beli modal, dan harga jual bernilai minimal 0 (bilangan bulat).
-   - Kuantitas transaksi barang masuk atau keluar wajib bernilai minimal 1.
+### 2.1 Analisis Kebutuhan, Aturan Bisnis, dan Kontrol Akses Peran
+Sistem berjalan berdasarkan aturan bisnis utama berikut:
+1. **Keunikan Kode Barang:** Setiap produk wajib memiliki kode alfanumerik unik yang dinormalisasi ke huruf kapital secara otomatis (`atk01` menjadi `ATK01`).
+2. **Validasi Input Ketat:** Harga beli, harga jual, dan stok awal berupa bilangan bulat minimal 0; kuantitas transaksi masuk/keluar minimal 1; batas minimum stok minimal 1 (bawaan `5`). Masukan bukan angka ditolak melalui blok `try...except ValueError`.
 3. **Proteksi Anti-Stok Minus:**
-   Saat transaksi barang keluar diproses, sistem membandingkan kuantitas keluar ($Q_{\text{keluar}}$) dengan stok persediaan fisik saat ini ($S_{\text{saat\_ini}}$):
    $$\text{Validasi Mutasi Keluar} = \begin{cases} \text{Diterima}, & \text{jika } Q_{\text{keluar}} \le S_{\text{saat\_ini}} \\ \text{Ditolak (Batal)}, & \text{jika } Q_{\text{keluar}} > S_{\text{saat\_ini}} \end{cases}$$
-4. **Perhitungan Nilai Modal Barang:**
-   Total nilai kapitalisasi barang gudang dihitung secara kumulatif:
-   $$\text{Nilai Aset Produk}_i = \text{Stok}_i \times \text{Harga Beli}_i$$
+4. **Perhitungan Nilai Modal & Status Stok:**
    $$\text{Total Nilai Modal Gudang} = \sum_{i=1}^{n} (\text{Stok}_i \times \text{Harga Beli}_i)$$
-5. **Penentuan Indikator Visual Status Stok:**
-   $$\text{Status Stok} = \begin{cases} \text{[KRITIS]}, & \text{jika } \text{Stok Fisik} \le \text{Batas Minimum (min\_stok)} \\ \text{[AMAN]}, & \text{jika } \text{Stok Fisik} > \text{Batas Minimum (min\_stok)} \end{cases}$$
+   $$\text{Status Stok} = \begin{cases} \text{[KRITIS]}, & \text{jika } \text{Stok} \le \text{min\_stok} \\ \text{[AMAN]}, & \text{jika } \text{Stok} > \text{min\_stok} \end{cases}$$
+5. **Matriks Hak Akses Peran (Owner vs Karyawan):**
 
----
+| Fitur Aplikasi | Karyawan (Gudang) | Owner (Pemilik) | Tujuan Pemisahan |
+| :--- | :---: | :---: | :--- |
+| Lihat daftar stok, status `[KRITIS]`, harga jual, dan cari barang | Diizinkan | Diizinkan | Kebutuhan operasional gudang |
+| Transaksi barang masuk & keluar (anti-stok minus) | Diizinkan | Diizinkan | Pencatatan arus barang harian |
+| Lihat riwayat mutasi (`SEMUA` / `MASUK` / `KELUAR`) | Baca saja | Baca saja | Transparansi catatan transaksi |
+| Lihat kolom harga beli & kartu total nilai modal (Rp) | Terkunci | Diizinkan | Menjaga kerahasiaan modal & margin |
+| Tambah, ubah, dan hapus data master barang | Terkunci | Diizinkan | Mencegah perubahan harga atau penghapusan |
+| Tab Laporan Pandas, ekspor CSV, dan Ubah PIN | Terkunci | Diizinkan | Pelaporan keuangan & administrasi akses |
 
-### 2.2 Perancangan Struktur Data dan Arsitektur Logika
-Pada implementasi Fase 1 (Evaluasi UTS), sistem menggunakan struktur data bawaan Python di memori:
-1. **Master Data Barang (`daftar_barang`):**
-   Disimpan dalam format *list of dictionaries* yang fleksibel dan mudah diiterasi:
-   ```python
-   {
-       "kode": "ATK01",
-       "nama": "Buku Tulis Kiky 38 Lembar",
-       "kategori": "ATK",
-       "satuan": "Pcs",
-       "harga_beli": 3500,
-       "harga_jual": 5000,
-       "stok": 15,
-       "min_stok": 5
-   }
-   ```
-2. **Catatan Mutasi Transaksi (`log_mutasi`):**
-   Disimpan dalam format *list of tuples* dengan sifat *immutable* untuk menjaga keaslian jejak audit:
-   ```python
-   (waktu, kode, nama, jenis, kuantitas, stok_sebelum, stok_sesudah, keterangan)
-   ```
+Setiap mutasi yang dilakukan turut merekam kolom `pelaku` (`OWNER` atau `KARYAWAN`) di riwayat transaksi sebagai jejak audit. Untuk keamanan autentikasi luring, PIN disimpan dalam bentuk hash `PBKDF2-HMAC-SHA256` (`200.000` iterasi dengan salt acak 16 byte per peran), diperiksa menggunakan `hmac.compare_digest`, serta dibatasi maksimal 5 kali salah berturut-turut sebelum terkunci sementara selama 30 detik.
 
----
+### 2.2 Perancangan Basis Data Relasional SQLite3 (Fase 2)
+Pada Fase 2, penyimpanan data dipindahkan dari memori ke berkas SQLite lokal `stok_gudang.db` yang dikelola oleh `DatabaseManager` dengan `PRAGMA foreign_keys = ON`. Skema basis data terdiri atas tiga tabel:
 
-### 2.3 Pemetaan Implementasi Terhadap Silabus Perkuliahan UBSI
-Aplikasi Stokku Desktop dibangun dengan merefleksikan seluruh materi perkuliahan Dasar Pemrograman dari Pertemuan 1 hingga Pertemuan 7:
+```sql
+CREATE TABLE IF NOT EXISTS barang (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kode_barang TEXT UNIQUE NOT NULL,
+    nama_barang TEXT NOT NULL,
+    kategori TEXT NOT NULL,
+    satuan TEXT NOT NULL,
+    harga_beli INTEGER NOT NULL DEFAULT 0,
+    harga_jual INTEGER NOT NULL DEFAULT 0,
+    stok INTEGER NOT NULL DEFAULT 0,
+    min_stok INTEGER NOT NULL DEFAULT 5,
+    updated_at TEXT NOT NULL
+);
 
-| Pertemuan | Materi Perkuliahan UBSI | Implementasi Konkret pada Kode Stokku Desktop | Lokasi Berkas |
+CREATE TABLE IF NOT EXISTS riwayat_transaksi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    barang_id INTEGER NOT NULL,
+    kode_barang TEXT NOT NULL,
+    nama_barang TEXT NOT NULL,
+    jenis_transaksi TEXT NOT NULL CHECK(jenis_transaksi IN ('MASUK', 'KELUAR')),
+    jumlah INTEGER NOT NULL CHECK(jumlah > 0),
+    stok_sebelum INTEGER NOT NULL,
+    stok_sesudah INTEGER NOT NULL,
+    pelaku TEXT NOT NULL CHECK(pelaku IN ('OWNER', 'KARYAWAN')),
+    keterangan TEXT,
+    tanggal TEXT NOT NULL,
+    FOREIGN KEY (barang_id) REFERENCES barang (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pengaturan_akses (
+    role TEXT PRIMARY KEY CHECK(role IN ('OWNER', 'KARYAWAN')),
+    pin_hash TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+```
+
+Saat `init_db()` dipanggil pertama kali, sistem otomatis membuat ketiga tabel tersebut, mengisi PIN bawaan awal (`Owner: 1234`, `Karyawan: 0000`) dalam bentuk hash PBKDF2, serta mengisi 3 data produk awal (`ATK01`, `ATK02`, `KRT01`) apabila tabel `barang` masih kosong. Seluruh koneksi ditutup secara deterministik lewat *context manager* `_buka_koneksi()` sehingga bebas kebocoran resource (`0` `ResourceWarning`), dan seluruh mutasi stok dibungkus transaksi `commit()`/`rollback()`.
+
+### 2.3 Arsitektur Modular dan Desain Antarmuka Desktop Tkinter
+Titik masuk aplikasi desktop berada di `main.py`, yang memanggil kelas `StokkuApp` di `app/ui/main_window.py`. Arsitektur antarmuka dibagi menjadi empat komponen:
+1. **`app/ui/login_dialog.py`:** Memuat `LoginDialog` (pilihan peran `OWNER`/`KARYAWAN`, input PIN bertopeng `•`, shortcut `Enter` dan `Escape`, serta petunjuk PIN bawaan yang otomatis hilang setelah PIN diubah) dan `UbahPinDialog` khusus `Owner`.
+2. **`app/ui/table_view.py`:** Memuat `StokTableView` (kolom adaptif 9 kolom untuk `Owner` dan 8 kolom tanpa `harga_beli` untuk `Karyawan`, serta sorotan baris merah untuk status `[KRITIS]`) dan `RiwayatTableView` (tanda `+`/`-`, kolom `Pelaku`, serta warna pembeda `MASUK`/`KELUAR`).
+3. **`app/ui/dialogs.py`:** Memuat `BarangFormDialog` (mode Tambah dan Ubah) serta `MutasiDialog` (Barang Masuk dan Barang Keluar dengan peringatan `Anti-Stok Minus` jika kuantitas melebihi stok fisik).
+4. **`app/ui/main_window.py`:** Menyajikan header dengan badge peran aktif dan tombol **Ganti Akun**, 4 kartu ringkasan di bagian atas, pencarian langsung, label *empty state* saat data kosong, serta 3 tab `ttk.Notebook` (Daftar Stok, Riwayat Mutasi dengan tombol filter aktif, dan Laporan & Ekspor Pandas yang otomatis disembunyikan untuk `Karyawan`).
+
+![Tampilan Antarmuka Owner Stokku Desktop](../assets/gui_owner.png)
+
+![Tampilan Antarmuka Karyawan Stokku Desktop](../assets/gui_karyawan.png)
+
+Selain aplikasi desktop, kelompok juga menyusun poster proyek ukuran A4 siap cetak sebagai ringkasan visual sistem:
+
+![Poster Proyek A4 Stokku Desktop](../poster/POSTER_STOKKU_DESKTOP_A4.png)
+
+### 2.4 Pemetaan Implementasi Terhadap Silabus Perkuliahan UBSI
+Seluruh materi Dasar Pemrograman dari Pertemuan 1 hingga Pertemuan 16 diterapkan secara bertahap pada kode program:
+
+| Pertemuan | Materi Perkuliahan UBSI | Penerapan Konkret pada Stokku Desktop | Lokasi Berkas |
 | :---: | :--- | :--- | :--- |
-| **P01** | Pengenalan Pemrograman Python | Penataan berkas bersih, penulisan modular, dokumentasi *docstring*, serta kepatuhan standar PEP 8. | Seluruh berkas |
-| **P02** | Sintaks Dasar, Variabel, dan Tipe Data | Tipe data `str` untuk teks nama dan kode, `int` untuk kuantitas stok dan nominal Rupiah, serta `dict` untuk merepresentasikan entitas barang. | `data_store.py` |
-| **P03** | String, Operator, dan Format Angka | Manipulasi string (`.upper()`, `.strip()`), format uang Rupiah (`format_rupiah`), dan operator aritmatika (`+=`, `-=`, `*`). | `display_cli.py`, `engine_stok.py` |
-| **P04** | Percabangan Logika (`if...elif...else`) | Evaluasi syarat keunikan kode barang, validasi pencegah stok minus ($Q \le S$), serta evaluasi status kritis stok. | `validasi.py`, `engine_stok.py` |
-| **P05** | Perulangan (`while` dan `for`) | Navigasi menu utama dengan perulangan `while True`, iterasi pencetakan baris tabel, dan kalkulasi akumulasi total modal. | `main_p7.py`, `display_cli.py` |
-| **P06** | List dan Tuple | Penggunaan `list` sebagai kontainer dinamis data produk dan `tuple` sebagai rekaman kronologis transaksi mutasi. | `data_store.py`, `engine_stok.py` |
-| **P07** | Matriks dan Analisis Data Pandas | Transformasi matriks data dua dimensi menjadi objek `pandas.DataFrame`, operasi `groupby()` kategori, dan filtering data. | `laporan_pandas.py` |
+| **P01** | Pengenalan Python & Lingkungan Kerja | Struktur paket rapi, PEP 8, dan docstring per fungsi/kelas. | Seluruh berkas `.py` |
+| **P02** | Variabel dan Tipe Data | Tipe `str`, `int`, `bool`, `dict` untuk representasi produk dan ringkasan. | `data_store.py`, `db_manager.py` |
+| **P03** | String, Operator, dan Format Angka | Normalisasi `.strip().upper()`, format Rupiah, operator `+=` dan `-=`. | `validasi.py`, `table_view.py` |
+| **P04** | Percabangan (`if...elif...else`) | Proteksi anti-stok minus, deteksi `[KRITIS]`, kontrol izin peran. | `validator.py`, `auth_service.py` |
+| **P05** | Perulangan (`while` dan `for`) | Menu CLI `while True`, iterasi pencetakan tabel & hitung nilai modal. | `main_p7.py`, `stok_service.py` |
+| **P06** | List dan Tuple | Koleksi `list[dict]` produk dan `list[tuple]` log mutasi pada Fase 1. | `data_store.py`, `engine_stok.py` |
+| **P07** | Matriks dan Analisis Data Pandas | `DataFrame` 12 kolom, `groupby` kategori, `idxmax`, `idxmin`, filter boolean. | `laporan_pandas.py`, `pandas_reporter.py` |
+| **P08** | Evaluasi UTS | Demonstrasi CLI Fase 1 dan eksekusi TC-01 s.d. TC-07. | `progress_p7/` |
+| **P09** | Fungsi Modular (`def` & `return`) | Pemisahan fungsi independen dengan parameter bawaan (`min_stok=5`) tanpa state global. | `app/services/*.py` |
+| **P10** | Multi-Modul, Eksepsi & SQLite3 | Penanganan `try...except ValueError`, `ValidationError`, `sqlite3.IntegrityError`, dan `stok_gudang.db`. | `db_manager.py`, `validator.py` |
+| **P11 - P12** | Antarmuka Desktop Tkinter & Ekspor | `ttk.Treeview`, dialog modal, kartu ringkasan, login PIN, dan ekspor CSV Pandas. | `app/ui/*.py`, `pandas_reporter.py` |
+| **P13 - P16** | Laporan, Poster, Slide & Demo UAS | Finalisasi makalah resmi UBSI, poster A4 siap cetak, presentasi, dan demo sistem. | `docs/makalah/`, `docs/poster/`, `docs/presentasi/` |
 
----
+### 2.5 Modul Analisis Tabular dan Ekspor CSV Berbasis Pandas
+Pada Fase 1 (`progress_p7/laporan_pandas.py`) dan Fase 2 (`app/reports/pandas_reporter.py`), modul pelaporan Pandas disusun untuk mengolah data persediaan menjadi informasi manajerial bagi **Owner**:
+1. **DataFrame Master Barang (12 Kolom):** Menghitung kolom turunan `Nilai Modal`, `Estimasi Omzet`, `Potensi Laba`, dan `Status`.
+2. **Rekapitulasi per Kategori (`groupby`):** Mengagregasi jumlah SKU (`count`), total unit (`sum`), total modal (`sum`), dan rata-rata harga beli (`mean`).
+3. **Statistik Deskriptif:** Menghitung total modal, estimasi omzet, potensi laba, jumlah produk kritis, serta melacak produk dengan stok terbanyak (`idxmax`) dan tersedikit (`idxmin`).
+4. **Ekspor CSV Aman:** Mengekspor tabel barang maupun riwayat mutasi (termasuk kolom `Pelaku`) ke berkas CSV UTF-8 BOM. Sebelum ditulis ke CSV, setiap sel teks disanitasi (`_sanitasi_sel_csv`) dengan awalan tanda kutip tunggal `'` jika diawali `=`, `+`, `-`, `@`, tab, atau carriage return untuk mencegah *CSV formula injection* di aplikasi spreadsheet.
 
-### 2.4 Modul Analisis Data Tabular Berbasis Pandas (Pertemuan 7)
-Modul `progress_p7/laporan_pandas.py` dirancang secara khusus oleh **Renkyna Aftania Nasution (15260847)** guna memenuhi capaian silabus Pertemuan 7 mengenai manipulasi data tabular dua dimensi dan agregasi statistik.
+### 2.6 Hasil Pengujian Sistem Menyeluruh (35 Kasus Uji)
+Pengujian sistem dijalankan secara otomatis pada dua lapisan (Fase 1 CLI dan Fase 2 Desktop/SQLite/Pandas) dengan hasil **35 dari 35 pengujian lulus (100%)** dan **0 `ResourceWarning`**:
 
-Fitur-fitur utama pada modul ini meliputi:
-1. **Konversi Struktur Data ke `pandas.DataFrame` (`buat_dataframe_barang`):**
-   Mengubah kumpulan dictionary inventaris menjadi DataFrame dengan menyisipkan kolom terhitung secara otomatis:
-   - `Nilai Modal` = $\text{Stok} \times \text{Harga Beli}$
-   - `Estimasi Omzet` = $\text{Stok} \times \text{Harga Jual}$
-   - `Potensi Laba` = $(\text{Harga Jual} - \text{Harga Beli}) \times \text{Stok}$
-   - `Status` = Evaluasi bersyarat `KRITIS` atau `AMAN`.
-2. **Agregasi Kategori Menggunakan `groupby()` (`rekapitulasi_kategori`):**
-   Meringkas data persediaan per kategori untuk menghitung jumlah ragam produk (`count`), total kuantitas unit (`sum`), total akumulasi modal (`sum`), dan rata-rata harga beli modal (`mean`).
-3. **Penyaringan Log Mutasi Berdasarkan Kriteria Transaksi (`filter_mutasi_berdasarkan_jenis`):**
-   Memungkinkan pengguna menyaring riwayat transaksi arus barang secara spesifik menjadi mutasi `MASUK` saja (pengadaan pasokan) atau mutasi `KELUAR` saja (penjualan/pemusnahan).
-4. **Analisis Statistik Deskriptif (`ringkasan_statistik_deskriptif`):**
-   Menghitung ringkasan metrik secara instan meliputi total SKU, total unit fisik, total modal, proyeksi omzet, proyeksi keuntungan, serta melacak produk dengan sisa persediaan tertinggi dan terendah di gudang.
-5. **Mekanisme *Graceful Fallback*:**
-   Jika program dijalankan pada perangkat laboratorium yang belum terpasang modul `pandas`, sistem tidak mengalami kegagalan fatal (*crash*), melainkan menampilkan petunjuk ramah pengguna untuk melakukan pemasangan pustaka via `pip install pandas`.
-
----
-
-### 2.5 Hasil Pengujian Sistem dan Verifikasi Kasus Uji
-Pengujian sistem dilakukan melalui skrip pengujian otomatis `progress_p7/test_skenario.py` yang mencakup 7 skenario pengujian utama (TC-01 sampai TC-07):
-
-| Kode Kasus Uji | Skenario yang Diuji | Nilai Masukan / Aksi | Hasil yang Diharapkan | Status |
-| :---: | :--- | :--- | :--- | :---: |
-| **TC-01** | Inisialisasi Data Master & Saldo Awal | Pemuatan modul awal | Terpasang 3 produk bawaan (ATK01, ATK02, KRT01) dan 3 log saldo awal | **LULUS** |
-| **TC-02** | Tambah Barang Baru & Proteksi Kode Unik | Menambah kode `ATK03` lalu mencoba duplikasi `atk01` | `ATK03` berhasil tersimpan, duplikasi ditolak sistem | **LULUS** |
-| **TC-03** | Transaksi Barang Masuk (Restock) | Menambah 10 unit pada barang `ATK01` (stok awal: 15) | Stok `ATK01` bertambah menjadi 25 unit, log mutasi bertambah | **LULUS** |
-| **TC-04** | Transaksi Barang Keluar Valid | Mengeluarkan 5 unit dari `ATK01` (stok saat itu: 25) | Stok `ATK01` berkurang menjadi 20 unit, mutasi tercatat | **LULUS** |
-| **TC-05** | Proteksi Anti-Stok Minus (Kuantitas Berlebih) | Mengeluarkan 50 unit dari `ATK02` (stok tersedia: 4) | Transaksi ditolak sistem, saldo stok tetap 4, mutasi keluar dibatalkan | **LULUS** |
-| **TC-06** | Deteksi Penanda Visual Stok Kritis | Pengeluaran 3 unit `KRT01` (stok awal: 10, min: 3, sisa: 3) | Sistem menetapkan status `[KRITIS]` karena stok $\le$ batas minimum | **LULUS** |
-| **TC-07** | Akurasi Perhitungan Akumulasi Nilai Modal | Kalkulasi rumus $\sum (\text{stok} \times \text{harga beli})$ | Total kuantitas = 47 unit, Total nilai modal = Rp 257.000 tepat 100% | **LULUS** |
-
-**Hasil Ringkasan Uji:** Seluruh kasus uji (7 dari 7 skenario) dinyatakan **LULUS (100% Success Rate)** tanpa terjadi *runtime crash*.
-
----
-
-### 2.6 Desain Transisi Menuju Fase 2 (Evaluasi UAS)
-Pada paruh kedua perkuliahan (Pertemuan 9 s.d. 16), sistem Stokku Desktop akan ditingkatkan (*upgraded*) ke Versi 2.0 dengan rencana teknis:
-1. **Penerapan Fungsi Modular (P09):** Pemisahan logika aplikasi ke dalam layanan mandiri (`app/services/stok_service.py`) dengan pembatasan variabel lokal dan penggunaan *pure functions*.
-2. **Penanganan Eksepsi Bertingkat (P10):** Proteksi menyeluruh menggunakan blok `try...except ValueError` dan `try...except sqlite3.Error` untuk menangkap galat input tanpa menghentikan program.
-3. **Penyimpanan Permanen SQLite (P10):** Migrasi dari struktur data memori ke berkas basis data relasional lokal `stok_gudang.db` dengan skema tabel ternormalisasi `barang` dan `riwayat_transaksi`.
-4. **Antarmuka Desktop Tkinter & ttk.Treeview (P11 - P12):** Mengganti antarmuka teks terminal menjadi jendela aplikasi desktop modern lengkap dengan kartu ringkasan informasi, filter pencarian waktu nyata (*real-time*), dan dialog pop-up.
+| Suite Pengujian | Berkas Pengujian | Jumlah | Hasil | Cakupan Utama |
+| :--- | :--- | :---: | :---: | :--- |
+| Skenario CLI (Fase 1) | `progress_p7/test_skenario.py` | 7 | **7 lulus** | TC-01 s.d. TC-07 (saldo awal, kode duplikat, masuk/keluar, anti-minus, kritis, modal) |
+| Unit Test Tampilan CLI | `tests/test_display_cli.py` | 9 | **9 lulus** | Format Rupiah, status stok, banner, tabel barang kosong/berisi, tabel riwayat |
+| Unit Test Pandas CLI | `tests/test_laporan_pandas.py` | 6 | **6 lulus** | DataFrame barang/mutasi, filter jenis, rekap kategori, statistik deskriptif |
+| Unit Test Backend & PIN (Fase 2) | `tests/test_suite.py` | 7 | **7 lulus** | Skema 3 tabel SQLite, validasi `try-except`, PBKDF2 & rate limit PIN, isolasi peran, CRUD, anti-minus, akurasi modal |
+| Unit Test Pandas Reporter (Fase 2) | `tests/test_pandas_reporter.py` | 6 | **6 lulus** | DataFrame 12 & 9 kolom, rekap `groupby`, ekspor CSV, blokir Karyawan, sanitasi formula CSV |
+| **Total Keseluruhan** | | **35** | **35 lulus** | **Seluruh kasus uji lulus tanpa error dan tanpa kebocoran koneksi** |
 
 ---
 
 ## BAB III: PENUTUP
 
 ### 3.1 Kesimpulan
-Berdasarkan perancangan, implementasi, dan pengujian yang telah dilakukan, dapat ditarik beberapa kesimpulan pokok:
-1. Aplikasi **Stokku Desktop** berhasil mengimplementasikan seluruh materi perkuliahan Dasar Pemrograman silabus Pertemuan 1 hingga Pertemuan 7 dalam bentuk aplikasi manajemen stok gudang UMKM yang fungsional dan stabil.
-2. Mekanisme validasi logika kondisional pada transaksi pengeluaran barang berhasil mencegah terjadinya stok minus secara mutlak, sehingga integritas data persediaan gudang tetap terjaga.
-3. Penerapan pustaka Pandas pada modul pelaporan (`laporan_pandas.py`) memberikan kemudahan dalam menganalisis data inventaris dua dimensi, menghasilkan rekapitulasi nilai modal per kategori, dan menyaring log mutasi secara efisien.
-4. Pengujian otomatis membuktikan bahwa program lulus 100% pada seluruh skenario fungsionalitas dan aman dari kegagalan eksekusi (*crash*).
+1. Aplikasi **Stokku Desktop** berhasil dibangun secara bertahap mengikuti silabus Dasar Pemrograman UBSI dari Pertemuan 1 hingga Pertemuan 16, mulai dari purwarupa CLI in-memory (Fase 1) hingga aplikasi desktop GUI Tkinter dengan basis data SQLite3 permanen (Fase 2).
+2. Aturan bisnis inti berjalan konsisten pada kedua fase: kode barang unik alfanumerik, penolakan mutasi keluar melebihi sisa stok fisik (*anti-stok minus*), deteksi otomatis status `[KRITIS]`, serta perhitungan total nilai modal gudang.
+3. Penambahan sistem kontrol akses dua peran (**Owner** dan **Karyawan**) berbasis PIN (`PBKDF2-HMAC-SHA256` dengan batas 5 kali percobaan) melindungi data modal dan master barang tanpa menghambat operasional gudang harian.
+4. Seluruh 35 kasus uji otomatis (7 skenario Fase 1 dan 28 unit test Fase 1 & 2) lulus 100% tanpa galat dan tanpa `ResourceWarning`, serta dilengkapi poster proyek ukuran A4 siap cetak.
 
 ### 3.2 Saran Pengembangan
-Demi penyempurnaan sistem pada tahap evaluasi Ujian Akhir Semester (UAS), beberapa saran pengembangan yang direkomendasikan adalah:
-1. Mengintegrasikan basis data SQLite permanen agar seluruh data barang dan riwayat mutasi tetap tersimpan saat komputer dimatikan.
-2. Membangun antarmuka berbasis grafis (GUI Tkinter) dengan tata warna yang kontras, ergonomis, dan ramah pengguna bagi operator gudang.
-3. Menambahkan fitur ekspor laporan ke format berkas Excel (`.xlsx`) atau PDF untuk mempermudah pencetakan dokumen fisik pembukuan UMKM.
+1. Menambahkan fitur pencadangan (*backup*) dan pemulihan berkas `stok_gudang.db` secara berkala langsung dari menu pengaturan Owner.
+2. Menambahkan dukungan ekspor laporan langsung ke format Excel (`.xlsx`) atau PDF terformat bagi UMKM yang membutuhkan arsip cetak bulanan.
+3. Mengintegrasikan dukungan pembaca *barcode scanner* USB (yang bekerja sebagai input keyboard) pada kolom pencarian kode barang untuk mempercepat transaksi di gudang.
 
 ---
 
@@ -257,58 +260,64 @@ Demi penyempurnaan sistem pada tahap evaluasi Ujian Akhir Semester (UAS), bebera
 
 1. Mustopa, Ali. (2026). *Modul Pembelajaran Praktikum Dasar Pemrograman (Python)*. Jakarta: Program Studi Teknik Informatika, Universitas Bina Sarana Informatika.
 2. McKinney, Wes. (2022). *Python for Data Analysis: Data Wrangling with pandas, NumPy, and Jupyter (3rd ed.)*. Sebastopol, CA: O'Reilly Media.
-3. Python Software Foundation. (2026). *Python 3.13 Standard Library Documentation*. Diakses dari https://docs.python.org/3/
-4. Sweigart, Al. (2019). *Automate the Boring Stuff with Python: Practical Programming for Total Beginners (2nd ed.)*. San Francisco: No Starch Press.
-5. Sitorus, Lamhot. (2015). *Algoritma dan Pemrograman*. Yogyakarta: Andi Offset.
+3. Python Software Foundation. (2026). *Python Standard Library Documentation (sqlite3, tkinter, hashlib, unittest)*. Diakses dari https://docs.python.org/3/
+4. Hipp, D. Richard. (2026). *SQLite Documentation: Appropriate Uses For SQLite & Transactions*. Diakses dari https://www.sqlite.org/docs.html
+5. Sweigart, Al. (2019). *Automate the Boring Stuff with Python: Practical Programming for Total Beginners (2nd ed.)*. San Francisco: No Starch Press.
 
 ---
 
 ## LAMPIRAN
 
-### Lampiran 1: Cuplikan Kode Modul Laporan Pandas (`progress_p7/laporan_pandas.py`)
+### Lampiran 1: Cuplikan Kode Inti Fase 2
+
+#### A. Transaksi Mutasi Anti-Stok Minus (`app/database/db_manager.py`)
 ```python
-def buat_dataframe_barang(daftar_barang: List[Dict[str, Any]]) -> Optional[Any]:
-    baris_data = []
-    for item in daftar_barang:
-        nilai_modal = item["stok"] * item["harga_beli"]
-        estimasi_omzet = item["stok"] * item["harga_jual"]
-        status = "KRITIS" if item["stok"] <= item["min_stok"] else "AMAN"
-        baris_data.append({
-            "Kode": item["kode"],
-            "Nama Barang": item["nama"],
-            "Kategori": item["kategori"],
-            "Stok": item["stok"],
-            "Harga Beli": item["harga_beli"],
-            "Nilai Modal": nilai_modal,
-            "Status": status
-        })
-    return pd.DataFrame(baris_data)
+stok_sebelum = int(row["stok"])
+if jenis_bersih == "KELUAR":
+    if kuantitas > stok_sebelum:
+        raise ValueError(
+            f"Stok tidak mencukupi. Sisa stok fisik saat ini: "
+            f"{stok_sebelum} {row['satuan']}."
+        )
+    stok_sesudah = stok_sebelum - kuantitas
+    ket_default = "Penjualan Toko"
+else:
+    stok_sesudah = stok_sebelum + kuantitas
+    ket_default = "Pasokan Pemasok"
 ```
 
-### Lampiran 2: Hasil Eksekusi Pengujian 7 Kasus Uji Otomatis
+#### B. Hash PIN PBKDF2-HMAC-SHA256 (`app/database/db_manager.py`)
+```python
+PBKDF2_ITERATIONS = 200_000
+
+def hash_pin(pin: str, role: str, salt: str | None = None) -> str:
+    salt_hex = salt or secrets.token_hex(16)
+    payload = f"stokku-v2:{role.strip().upper()}:{pin.strip()}".encode("utf-8")
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", payload, bytes.fromhex(salt_hex), PBKDF2_ITERATIONS
+    ).hex()
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt_hex}${digest}"
+```
+
+#### C. Sanitasi Formula CSV (`app/reports/pandas_reporter.py`)
+```python
+def _sanitasi_sel_csv(nilai: Any) -> Any:
+    if isinstance(nilai, str) and nilai.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return f"'{nilai}"
+    return nilai
+```
+
+### Lampiran 2: Ringkasan Eksekusi Pengujian Otomatis
 ```text
-========================================================================
- PENGUJIAN OTOMATIS SISTEM STOKKU DESKTOP (FASE 1 - UTS P08)
- Mata Kuliah: Dasar Pemrograman (894) - Kelas 15.1C.30 UBSI
- Dosen Pengampu: Ali Mustopa, M.Kom (AOP)
- Test Runner & Backend Lead: YUKEN VELINO (15260767 / @Curzyori)
-========================================================================
-[TC-01] Pengujian Inisialisasi Data Master & Log Mutasi Awal...
-  Status: LULUS (3 data dummy master dan 3 log mutasi awal terpasang)
-[TC-02] Pengujian Penambahan Barang Baru & Proteksi Kode Duplikat...
-  Status: LULUS (Kode unik berhasil ditambah & duplikasi ditolak)
-[TC-03] Pengujian Transaksi Barang Masuk (Restock)...
-  Status: LULUS (Stok bertambah dari 15 menjadi 25 unit)
-[TC-04] Pengujian Transaksi Barang Keluar Valid...
-  Status: LULUS (Stok berkurang dari 25 menjadi 20 unit)
-[TC-05] Pengujian Proteksi Anti-Stok Minus (Kuantitas Keluar Berlebih)...
-  Status: LULUS (Pengeluaran melebihi stok berhasil ditolak sistem)
-[TC-06] Pengujian Deteksi Penanda Visual Stok Kritis...
-  Status: LULUS (Status [KRITIS] aktif saat stok <= batas minimum aman)
-[TC-07] Pengujian Akurasi Perhitungan Akumulasi Nilai Modal Gudang...
-  Status: LULUS (Total kuantitas: 47 unit, Total nilai modal: Rp 257.000)
-========================================================================
- HASIL AKHIR PENGUJIAN: 7/7 KASUS UJI LULUS (100% SUCCESS RATE)
-========================================================================
-```
+$ python3 -W error::ResourceWarning -m unittest discover -s tests -q
+----------------------------------------------------------------------
+Ran 28 tests in 5.969s
 
+OK
+
+$ python3 progress_p7/test_skenario.py
+========================================================================
+ HASIL AKHIR: 7 dari 7 kasus uji LULUS (100.0%)
+========================================================================
+ KESIMPULAN: Mesin Logika Stokku Desktop Fase 1 Siap untuk Penilaian UTS.
+```
