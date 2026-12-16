@@ -87,9 +87,9 @@ Proyek ini dibagi dua fase mengikuti silabus perkuliahan.
 | Fase | Target | Silabus | Antarmuka | Penyimpanan | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1.0** | UTS Pertemuan 8 | P01 s.d. P07 | CLI terminal | In-memory (`list` & `dict`) | **Selesai** |
-| **2.0** | UAS Pertemuan 11 s.d. 16 | P09 s.d. P16 | Desktop Tkinter | SQLite3 (`stok_gudang.db`) | **Aplikasi & Poster Selesai** (Makalah & Slide UAS menyusul) |
+| **2.0** | UAS Pertemuan 11 s.d. 16 | P09 s.d. P16 | Desktop Tkinter | SQLite3 (`stok_gudang.db`) | **Selesai (Siap Demonstrasi UAS)** |
 
-Direktori `app/`, `main.py`, `docs/poster/`, dan suite pengujian Fase 2 (`tests/test_suite.py`, `tests/test_pandas_reporter.py`) sudah tersedia dan terverifikasi. Makalah final format resmi UBSI dan slide presentasi final UAS dijadwalkan menyusul pada tahap akhir menjelang demonstrasi.
+Direktori `app/`, `main.py`, `docs/poster/`, makalah final (`docs/makalah/MAKALAH_STOKKU_DESKTOP.md`), deck presentasi final UAS (`docs/presentasi/STOKKU_DESKTOP_FINAL_UAS.pdf`), dan suite pengujian Fase 2 (`tests/test_suite.py`, `tests/test_pandas_reporter.py`) sudah tersedia dan terverifikasi.
 
 [Kembali ke Daftar Isi](#daftar-isi)
 
@@ -1009,7 +1009,7 @@ Transaksi 50 Rim pada barang dengan stok 10 Rim ditolak, lalu transaksi 4 Rim di
 | Kartu ringkasan di antarmuka utama | P11-P12 | **Selesai** |
 | Ekspor laporan CSV Pandas | P12 | **Selesai** |
 | Poster proyek ukuran A4 siap cetak (`docs/poster/`, PDF & PNG) | P13-P14 | **Selesai** |
-| Naskah makalah final & slide presentasi UAS | P13-P14 | Menyusul |
+| Naskah makalah final & slide presentasi UAS | P13-P14 | **Selesai** |
 | Demonstrasi laboratorium | P15-P16 | Akan datang |
 
 [Kembali ke Daftar Isi](#daftar-isi)

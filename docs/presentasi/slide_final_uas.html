@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presentasi Final UAS Stokku Desktop - Kelompok 4 UBSI 15.1C.30</title>
+  <style>
+    @page {
+      size: 297mm 167mm;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: #E2E8F0;
+      color: #1E293B;
+      font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .slide {
+      width: 297mm;
+      height: 167mm;
+      background-color: #F7F5F0;
+      padding: 12mm 16mm 10mm 16mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .slide-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 3mm;
+      border-bottom: 2px solid #1D2B64;
+      position: relative;
+    }
+
+    .slide-top::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -4.5px;
+      height: 1px;
+      background-color: #D62828;
+    }
+
+    .slide-kicker {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #1D2B64;
+      letter-spacing: 0.04em;
+    }
+
+    .slide-page {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 8.5pt;
+      color: #475569;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4mm 0;
+    }
+
+    .slide-foot {
+      border-top: 1px solid #CBD5E1;
+      padding-top: 2.5mm;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: #475569;
+    }
+
+    h1.cover-title {
+      font-family: Georgia, "Noto Serif", "DejaVu Serif", serif;
+      font-size: 38pt;
+      color: #1D2B64;
+      line-height: 1.08;
+      margin-bottom: 4mm;
+    }
+
+    h2.slide-title {
+      font-family: Georgia, "Noto Serif", "DejaVu Serif", serif;
+      font-size: 21pt;
+      color: #1D2B64;
+      line-height: 1.15;
+      margin-bottom: 4.5mm;
+    }
+
+    .lead {
+      font-size: 12pt;
+      line-height: 1.5;
+      color: #1E293B;
+      max-width: 210mm;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8mm;
+      align-items: start;
+    }
+
+    .grid-2-wide {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8mm;
+      align-items: center;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4.5mm;
+    }
+
+    .box {
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      padding: 4.5mm 5mm;
+    }
+
+    .box-accent {
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-left: 3px solid #D62828;
+      padding: 4.5mm 5mm;
+    }
+
+    .box h3, .box-accent h3 {
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: #1D2B64;
+      margin-bottom: 2.5mm;
+    }
+
+    .box-accent h3.red {
+      color: #D62828;
+    }
+
+    ul.clean {
+      list-style: none;
+      font-size: 10pt;
+      line-height: 1.55;
+      color: #1E293B;
+    }
+
+    ul.clean li {
+      padding-left: 4mm;
+      position: relative;
+      margin-bottom: 2mm;
+    }
+
+    ul.clean li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #D62828;
+      font-weight: 700;
+    }
+
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #FFFFFF;
+      border: 1px solid #94A3B8;
+      font-size: 9.2pt;
+    }
+
+    table.ledger th {
+      background-color: #1D2B64;
+      color: #FFFFFF;
+      text-align: left;
+      padding: 2.3mm 3mm;
+      font-weight: 700;
+    }
+
+    table.ledger td {
+      padding: 2.1mm 3mm;
+      border-top: 1px solid #E2E8F0;
+      color: #1E293B;
+      vertical-align: top;
+    }
+
+    table.ledger tr:nth-child(even) td {
+      background-color: #F8FAFC;
+    }
+
+    .mono {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 8.8pt;
+      color: #1D2B64;
+      background-color: #EEF2F6;
+      padding: 0.4mm 1.5mm;
+    }
+
+    .ok { color: #0F766E; font-weight: 700; }
+    .lock { color: #D62828; font-weight: 700; }
+
+    .shot-box {
+      background-color: #FFFFFF;
+      border: 1px solid #94A3B8;
+      padding: 2mm;
+    }
+
+    .shot-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .poster-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #FFFFFF;
+      border: 1px solid #94A3B8;
+      padding: 2.5mm;
+    }
+
+    .poster-wrap img {
+      height: 112mm;
+      width: auto;
+      display: block;
+    }
+
+    .cover-header {
+      display: flex;
+      align-items: center;
+      gap: 5mm;
+      margin-bottom: 6mm;
+    }
+
+    .cover-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4mm;
+      margin-top: 7mm;
+    }
+
+    .member-card {
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      padding: 3.5mm 4mm;
+    }
+
+    .member-card .nim {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 8.5pt;
+      color: #475569;
+    }
+
+    .member-card .nama {
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: #1D2B64;
+      margin: 1mm 0;
+    }
+
+    .member-card .peran {
+      font-size: 8.5pt;
+      color: #334155;
+    }
+
+    .stat-card {
+      background-color: #1D2B64;
+      color: #FFFFFF;
+      padding: 4mm 3mm;
+      text-align: center;
+    }
+
+    .stat-card .num {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 18pt;
+      font-weight: 700;
+      display: block;
+    }
+
+    .stat-card .lbl {
+      font-size: 8.5pt;
+      color: #E2E8F0;
+      margin-top: 1mm;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SLIDE 1: SAMPUL -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">EVALUASI AKHIR SEMESTER (UAS) | DASAR PEMROGRAMAN (894)</span>
+      <span class="slide-page">01 / 10</span>
+    </header>
+    <div class="slide-body">
+      <div class="cover-header">
+        <img src="../assets/logo_ubsi.png" alt="Logo UBSI" width="68" height="68" />
+        <div>
+          <div style="font-size: 11pt; font-weight: 700; color: #1D2B64;">UNIVERSITAS BINA SARANA INFORMATIKA</div>
+          <div style="font-size: 9.5pt; color: #475569;">Program Studi Teknik Informatika | Kelas 15.1C.30 | Dosen Pengampu: Ali Mustopa, M.Kom (AOP)</div>
+        </div>
+      </div>
+      <h1 class="cover-title">Stokku Desktop</h1>
+      <p class="lead">
+        Aplikasi manajemen persediaan dan pencatatan mutasi gudang UMKM berbasis Python,
+        SQLite3, antarmuka desktop Tkinter, kontrol akses PIN, dan pelaporan Pandas.
+      </p>
+      <div class="cover-meta">
+        <div class="member-card">
+          <div class="nim">15260767 | @Curzyori</div>
+          <div class="nama">Yuken Velino</div>
+          <div class="peran">Project Lead, Backend, SQLite3, Auth PIN &amp; Test Suite</div>
+        </div>
+        <div class="member-card">
+          <div class="nim">15260673 | @dikah4300</div>
+          <div class="nama">Mahardika Athaillah</div>
+          <div class="peran">Antarmuka Desktop Tkinter, Poster A4 &amp; Slide Presentasi</div>
+        </div>
+        <div class="member-card">
+          <div class="nim">15260847 | @renkynatania-dotcom</div>
+          <div class="nama">Renkyna Aftania Nasution</div>
+          <div class="peran">Modul Analisis &amp; Ekspor Pandas serta Makalah Resmi</div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span>Kelompok 4 | Kelas 15.1C.30</span>
+      <span>github.com/Curzyori/Stokku-Desktop</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 2: LATAR BELAKANG & SOLUSI -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">LATAR BELAKANG &amp; RUANG LINGKUP</span>
+      <span class="slide-page">02 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Dari Buku Catatan Manual ke Aplikasi Desktop Luring</h2>
+      <div class="grid-2">
+        <div class="box-accent">
+          <h3 class="red">Empat Kendala Pencatatan Manual UMKM</h3>
+          <ul class="clean">
+            <li>Sisa stok fisik baru diketahui setelah menghitung ulang barang di rak.</li>
+            <li>Barang habis terlambat dipesan karena tidak ada ambang batas peringatan.</li>
+            <li>Barang rusak atau pemakaian sendiri sering luput dari catatan.</li>
+            <li>Total modal belanja yang tersimpan dalam barang sulit dihitung cepat.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Pendekatan Stokku Desktop (Fase 1 ke Fase 2)</h3>
+          <ul class="clean">
+            <li>Berjalan penuh luring tanpa server dan tanpa koneksi internet.</li>
+            <li>Menolak transaksi keluar yang membuat stok di bawah nol (<span class="mono">stok &gt;= 0</span>).</li>
+            <li>Menyorot barang berstatus <span class="lock">[KRITIS]</span> saat <span class="mono">stok &lt;= min_stok</span>.</li>
+            <li>Naik dari CLI in-memory (UTS) menjadi GUI Tkinter + SQLite3 permanen (UAS).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span>Stokku Desktop | Kelompok 4</span>
+      <span>Bab I: Pendahuluan</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 3: ARSITEKTUR 4 LAPISAN -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">ARSITEKTUR MODULAR FASE 2 (P09 &amp; P10)</span>
+      <span class="slide-page">03 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Pemisahan Tanggung Jawab per Lapisan di Paket app/</h2>
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th>Lapisan</th>
+            <th>Berkas Implementasi</th>
+            <th>Tanggung Jawab Utama</th>
+            <th>PIC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Titik Masuk</strong></td>
+            <td><span class="mono">main.py</span></td>
+            <td>Menjalankan <span class="mono">StokkuApp</span> dan memunculkan dialog login PIN di awal.</td>
+            <td>Yuken</td>
+          </tr>
+          <tr>
+            <td><strong>Antarmuka GUI</strong></td>
+            <td><span class="mono">app/ui/main_window.py</span>, <span class="mono">table_view.py</span>, <span class="mono">dialogs.py</span>, <span class="mono">login_dialog.py</span></td>
+            <td>Jendela utama, kartu ringkasan, tabel <span class="mono">ttk.Treeview</span>, form dialog, dan ganti akun.</td>
+            <td>Mahardika</td>
+          </tr>
+          <tr>
+            <td><strong>Layanan &amp; Validasi</strong></td>
+            <td><span class="mono">app/services/stok_service.py</span>, <span class="mono">validator.py</span>, <span class="mono">auth_service.py</span></td>
+            <td>Validasi <span class="mono">try...except</span>, mutasi anti-minus, hak akses peran, dan rate-limit PIN.</td>
+            <td>Yuken</td>
+          </tr>
+          <tr>
+            <td><strong>Basis Data</strong></td>
+            <td><span class="mono">app/database/db_manager.py</span></td>
+            <td>Koneksi SQLite3 (<span class="mono">stok_gudang.db</span>), transaksi <span class="mono">commit</span>/<span class="mono">rollback</span>, PBKDF2 hash.</td>
+            <td>Yuken</td>
+          </tr>
+          <tr>
+            <td><strong>Pelaporan Pandas</strong></td>
+            <td><span class="mono">app/reports/pandas_reporter.py</span></td>
+            <td>DataFrame 12 &amp; 9 kolom, <span class="mono">groupby</span> kategori, statistik, dan ekspor CSV aman.</td>
+            <td>Renkyna</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="slide-foot">
+      <span>Stokku Desktop | Kelompok 4</span>
+      <span>Arsitektur Sistem</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 4: BASIS DATA SQLITE3 -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">PENYIMPANAN PERMANEN SQLITE3 (P10)</span>
+      <span class="slide-page">04 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Tiga Tabel Relasional di stok_gudang.db</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Tabel Utama &amp; Audit</h3>
+          <ul class="clean">
+            <li><span class="mono">barang</span>: menyimpan <span class="mono">kode_barang</span> (UNIQUE), nama, kategori, satuan, <span class="mono">harga_beli</span>, <span class="mono">harga_jual</span>, <span class="mono">stok</span>, <span class="mono">min_stok</span>, <span class="mono">updated_at</span>.</li>
+            <li><span class="mono">riwayat_transaksi</span>: mencatat <span class="mono">barang_id</span> (FK <span class="mono">ON DELETE CASCADE</span>), jenis (<span class="mono">MASUK</span>/<span class="mono">KELUAR</span>), jumlah, stok sebelum &amp; sesudah, serta kolom <span class="mono">pelaku</span> (<span class="mono">OWNER</span>/<span class="mono">KARYAWAN</span>).</li>
+            <li><span class="mono">pengaturan_akses</span>: menyimpan <span class="mono">role</span> (PK) dan <span class="mono">pin_hash</span>.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Integritas Data &amp; Transaksi</h3>
+          <ul class="clean">
+            <li>Seluruh kueri SQL memakai parameter pengganti <span class="mono">?</span> untuk mencegah SQL injection.</li>
+            <li>Mutasi stok dan pencatatan riwayat dijalankan dalam satu transaksi atomik (<span class="mono">commit</span> / <span class="mono">rollback</span>).</li>
+            <li>Seluruh koneksi ditutup lewat <em>context manager</em> <span class="mono">_buka_koneksi()</span> (teruji 0 <span class="mono">ResourceWarning</span>).</li>
+            <li>Seed otomatis 3 produk awal (<span class="mono">ATK01</span>, <span class="mono">ATK02</span>, <span class="mono">KRT01</span>) jika database baru dibuat.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span>Stokku Desktop | Kelompok 4</span>
+      <span>Bab II: Basis Data</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 5: ROLE, PIN & KEAMANAN -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">KONTROL AKSES PERAN &amp; KEAMANAN</span>
+      <span class="slide-page">05 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Pemisahan Hak Akses Owner vs Karyawan Berbasis PIN</h2>
+      <div class="grid-2-wide">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th>Fitur Aplikasi</th>
+              <th>Karyawan</th>
+              <th>Owner</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Lihat stok, status kritis, harga jual &amp; cari</td>
+              <td class="ok">Diizinkan</td>
+              <td class="ok">Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Catat barang masuk &amp; keluar (anti-minus)</td>
+              <td class="ok">Diizinkan</td>
+              <td class="ok">Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Lihat riwayat mutasi (dengan jejak pelaku)</td>
+              <td class="ok">Baca saja</td>
+              <td class="ok">Baca saja</td>
+            </tr>
+            <tr>
+              <td>Lihat harga beli &amp; kartu total nilai modal</td>
+              <td class="lock">Terkunci</td>
+              <td class="ok">Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Tambah, ubah, dan hapus data barang</td>
+              <td class="lock">Terkunci</td>
+              <td class="ok">Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Laporan Pandas, ekspor CSV &amp; ubah PIN</td>
+              <td class="lock">Terkunci</td>
+              <td class="ok">Diizinkan</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="box-accent">
+          <h3>Lapisan Pengamanan yang Diterapkan</h3>
+          <ul class="clean">
+            <li>Hash PIN memakai <span class="mono">PBKDF2-HMAC-SHA256</span> (<span class="mono">200.000</span> iterasi + salt acak 16 byte per peran).</li>
+            <li>Batas percobaan PIN: salah 5 kali berturut-turut mengunci peran selama 30 detik.</li>
+            <li>Pembatasan akses ditegakkan di <span class="mono">AuthService</span> dan <span class="mono">StokService</span>, bukan hanya di UI.</li>
+            <li>Sanitasi CSV formula injection (<span class="mono">'=</span>, <span class="mono">'+</span>, <span class="mono">'-</span>, <span class="mono">'@</span>) sebelum ekspor laporan.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span>Stokku Desktop | Kelompok 4</span>
+      <span>Keamanan &amp; Hak Akses</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 6: GUI OWNER -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">ANTARMUKA DESKTOP TKINTER (P11 &amp; P12)</span>
+      <span class="slide-page">06 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Tampilan Utama Peran Owner (Akses Penuh)</h2>
+      <div class="grid-2-wide">
+        <div class="shot-box">
+          <img src="../assets/gui_owner.png" alt="Antarmuka Tkinter Stokku Desktop pada peran Owner" width="1120" height="680" />
+        </div>
+        <div class="box">
+          <h3>Komponen Aktif pada Peran Owner</h3>
+          <ul class="clean">
+            <li>4 kartu ringkasan termasuk <strong>Estimasi Nilai Modal</strong> (<span class="mono">Rp 482.500</span>).</li>
+            <li>3 tab penuh: Daftar Stok, Riwayat Mutasi, dan Laporan &amp; Ekspor Pandas.</li>
+            <li>Kolom tabel menampilkan <strong>Harga Beli</strong> dan <strong>Harga Jual</strong>.</li>
+            <li>Baris <span class="mono">ATK02</span> otomatis disorot merah karena stok <span class="mono">4 &lt;= 5</span> (<span class="lock">[KRITIS]</span>).</li>
+            <li>Tersedia tombol <strong>Ubah PIN</strong> dan <strong>Ganti Akun</strong> tanpa menutup aplikasi.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span>Stokku Desktop | Kelompok 4</span>
+      <span>Tangkapan Layar Asli Aplikasi</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 7: GUI KARYAWAN -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">ANTARMUKA DESKTOP TKINTER (P11 &amp; P12)</span>
+      <span class="slide-page">07 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Tampilan Peran Karyawan (Fokus Operasional Gudang)</h2>
+      <div class="grid-2-wide">
+        <div class="shot-box">
+          <img src="../assets/gui_karyawan.png" alt="Antarmuka Tkinter Stokku Desktop pada peran Karyawan" width="1120" height="680" />
+        </div>
+        <div class="box-accent">
+          <h3>Pembatasan Tampilan Otomatis</h3>
+          <ul class="clean">
+            <li>Kartu <strong>Estimasi Nilai Modal</strong> menampilkan status <span class="mono">Terkunci (Owner)</span>.</li>
+            <li>Tab <strong>Laporan &amp; Ekspor Pandas</strong> disembunyikan dari notebook.</li>
+            <li>Kolom <strong>Harga Beli</strong> dan tombol Tambah/Ubah/Hapus barang disembunyikan.</li>
+            <li>Tetap dapat mencari barang, mencatat Barang Masuk (+), dan Barang Keluar (-) dengan proteksi anti-stok minus.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span>Stokku Desktop | Kelompok 4</span>
+      <span>Tangkapan Layar Asli Aplikasi</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 8: SILABUS & PENGUJIAN -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">PEMETAAN SILABUS &amp; HASIL PENGUJIAN</span>
+      <span class="slide-page">08 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Capaian Silabus P01 s.d. P16 dan Bukti 35/35 Pengujian</h2>
+      <div class="grid-4" style="margin-bottom: 5mm;">
+        <div class="stat-card">
+          <span class="num">35/35</span>
+          <span class="lbl">Total Pengujian Lulus</span>
+        </div>
+        <div class="stat-card">
+          <span class="num">0</span>
+          <span class="lbl">ResourceWarning DB</span>
+        </div>
+        <div class="stat-card">
+          <span class="num">3</span>
+          <span class="lbl">Tabel Relasional SQLite</span>
+        </div>
+        <div class="stat-card">
+          <span class="num">2</span>
+          <span class="lbl">Peran PIN (PBKDF2)</span>
+        </div>
+      </div>
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th>Suite Pengujian</th>
+            <th>Berkas</th>
+            <th>Jumlah</th>
+            <th>Cakupan Terverifikasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Skenario CLI (P01-P08)</td>
+            <td><span class="mono">progress_p7/test_skenario.py</span></td>
+            <td class="ok">7 / 7</td>
+            <td>Saldo awal, duplikasi kode, masuk/keluar, anti-minus, kritis, modal</td>
+          </tr>
+          <tr>
+            <td>Unit Test CLI &amp; Pandas</td>
+            <td><span class="mono">tests/test_display_cli.py</span>, <span class="mono">test_laporan_pandas.py</span></td>
+            <td class="ok">15 / 15</td>
+            <td>Format Rupiah, tabel terminal, DataFrame, <span class="mono">groupby</span>, filter</td>
+          </tr>
+          <tr>
+            <td>Unit Test Backend &amp; PIN</td>
+            <td><span class="mono">tests/test_suite.py</span></td>
+            <td class="ok">7 / 7</td>
+            <td>SQLite3, <span class="mono">try-except</span>, PBKDF2, rate limit 5x, isolasi peran, CRUD</td>
+          </tr>
+          <tr>
+            <td>Unit Test Pandas Reporter</td>
+            <td><span class="mono">tests/test_pandas_reporter.py</span></td>
+            <td class="ok">6 / 6</td>
+            <td>Ekspor CSV, blokir Karyawan, sanitasi CSV formula injection</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="slide-foot">
+      <span>Stokku Desktop | Kelompok 4</span>
+      <span>Verifikasi Otomatis</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 9: POSTER A4 -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">DELIVERABLE POSTER PROYEK A4</span>
+      <span class="slide-page">09 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Poster Proyek Ukuran A4 Siap Cetak</h2>
+      <div class="grid-2-wide">
+        <div class="poster-wrap">
+          <img src="../poster/POSTER_STOKKU_DESKTOP_A4.png" alt="Pratinjau Poster Proyek A4 Stokku Desktop" />
+        </div>
+        <div class="box">
+          <h3>Spesifikasi Poster (<span class="mono">docs/poster/</span>)</h3>
+          <ul class="clean">
+            <li>Format cetak A4 Portrait (<span class="mono">210mm x 297mm</span>) tersedia dalam PDF dan PNG resolusi tinggi.</li>
+            <li>Memuat logo resmi UBSI, identitas lengkap Kelompok 4 beserta NIM, dan Dosen Pengampu.</li>
+            <li>Menampilkan tangkapan layar asli GUI Owner &amp; Karyawan, aturan bisnis, tabel hak akses, arsitektur modul, dan bukti pengujian.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span>Stokku Desktop | Kelompok 4</span>
+      <span>docs/poster/POSTER_STOKKU_DESKTOP_A4.pdf</span>
+    </footer>
+  </section>
+
+  <!-- SLIDE 10: PENUTUP -->
+  <section class="slide">
+    <header class="slide-top">
+      <span class="slide-kicker">KESIMPULAN &amp; MATRIKS PERAN TIM</span>
+      <span class="slide-page">10 / 10</span>
+    </header>
+    <div class="slide-body">
+      <h2 class="slide-title">Siap Demonstrasi Akhir UAS</h2>
+      <div class="grid-2" style="margin-bottom: 5mm;">
+        <div class="box">
+          <h3>Kesimpulan Utama</h3>
+          <ul class="clean">
+            <li>Seluruh target Fase 1 (CLI UTS) dan Fase 2 (Desktop Tkinter, SQLite3 permanen, Role/PIN, Ekspor CSV, Poster A4, Makalah Final) telah selesai.</li>
+            <li>Seluruh 35 pengujian otomatis lulus 100% tanpa galat maupun kebocoran koneksi basis data.</li>
+          </ul>
+        </div>
+        <div class="box-accent">
+          <h3>Perintah Menjalankan Aplikasi</h3>
+          <ul class="clean">
+            <li>Desktop GUI Fase 2: <span class="mono">python3 main.py</span></li>
+            <li>PIN Bawaan: Owner <span class="mono">1234</span> | Karyawan <span class="mono">0000</span></li>
+            <li>Suite Pengujian: <span class="mono">python3 -m unittest discover -s tests</span></li>
+          </ul>
+        </div>
+      </div>
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th>NIM</th>
+            <th>Nama Anggota</th>
+            <th>Peran &amp; Berkas Tanggung Jawab</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="mono">15260767</span></td>
+            <td><strong>Yuken Velino</strong></td>
+            <td><span class="mono">app/database/</span>, <span class="mono">app/services/</span>, <span class="mono">main.py</span>, <span class="mono">tests/test_suite.py</span></td>
+          </tr>
+          <tr>
+            <td><span class="mono">15260673</span></td>
+            <td><strong>Mahardika Athaillah</strong></td>
+            <td><span class="mono">app/ui/</span>, <span class="mono">docs/poster/</span>, <span class="mono">docs/presentasi/</span></td>
+          </tr>
+          <tr>
+            <td><span class="mono">15260847</span></td>
+            <td><strong>Renkyna Aftania Nasution</strong></td>
+            <td><span class="mono">app/reports/pandas_reporter.py</span>, <span class="mono">tests/test_pandas_reporter.py</span>, <span class="mono">docs/makalah/</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="slide-foot">
+      <span>Terima Kasih | Kelompok 4 Kelas 15.1C.30 UBSI</span>
+      <span>Dosen Pengampu: Ali Mustopa, M.Kom (AOP)</span>
+    </footer>
+  </section>
+
+</body>
+</html>
