@@ -559,10 +559,10 @@
           <h3>Komponen Aktif pada Peran Owner</h3>
           <ul class="clean">
             <li>4 kartu ringkasan termasuk <strong>Estimasi Nilai Modal</strong> (<span class="mono">Rp 482.500</span>).</li>
-            <li>3 tab penuh: Daftar Stok, Riwayat Mutasi, dan Laporan &amp; Ekspor Pandas.</li>
-            <li>Kolom tabel menampilkan <strong>Harga Beli</strong> dan <strong>Harga Jual</strong>.</li>
+            <li>Navigasi sidebar 1-klik: Stok Barang, Riwayat Mutasi, serta Laporan &amp; Backup SQLite.</li>
+            <li>Dual-Theme Light &amp; Dark (WCAG AA) dengan logo baru Stokku dan identitas <strong>Profil Gudang</strong>.</li>
             <li>Baris <span class="mono">ATK02</span> otomatis disorot merah karena stok <span class="mono">4 &lt;= 5</span> (<span class="lock">[KRITIS]</span>).</li>
-            <li>Tersedia tombol <strong>Ubah PIN</strong> dan <strong>Ganti Akun</strong> tanpa menutup aplikasi.</li>
+            <li>Validasi input inline real-time pada dialog produk, mutasi, profil gudang, dan ubah PIN.</li>
           </ul>
         </div>
       </div>
@@ -589,9 +589,9 @@
           <h3>Pembatasan Tampilan Otomatis</h3>
           <ul class="clean">
             <li>Kartu <strong>Estimasi Nilai Modal</strong> menampilkan status <span class="mono">Terkunci (Owner)</span>.</li>
-            <li>Tab <strong>Laporan &amp; Ekspor Pandas</strong> disembunyikan dari notebook.</li>
+            <li>Menu <strong>Laporan &amp; Backup</strong>, tombol <strong>Profil Gudang</strong>, dan <strong>Ubah PIN</strong> disembunyikan dari sidebar.</li>
             <li>Kolom <strong>Harga Beli</strong> dan tombol Tambah/Ubah/Hapus barang disembunyikan.</li>
-            <li>Tetap dapat mencari barang, mencatat Barang Masuk (+), dan Barang Keluar (-) dengan proteksi anti-stok minus.</li>
+            <li>Tetap dapat mencari barang, berganti tema Terang/Gelap, serta mencatat Barang Masuk (+) dan Keluar (-) dengan proteksi anti-stok minus.</li>
           </ul>
         </div>
       </div>
@@ -609,10 +609,10 @@
       <span class="slide-page">08 / 10</span>
     </header>
     <div class="slide-body">
-      <h2 class="slide-title">Capaian Silabus P01 s.d. P16 dan Bukti 35/35 Pengujian</h2>
+      <h2 class="slide-title">Capaian Silabus P01 s.d. P16 dan Bukti 43/43 Pengujian</h2>
       <div class="grid-4" style="margin-bottom: 5mm;">
         <div class="stat-card">
-          <span class="num">35/35</span>
+          <span class="num">43/43</span>
           <span class="lbl">Total Pengujian Lulus</span>
         </div>
         <div class="stat-card">
@@ -620,7 +620,7 @@
           <span class="lbl">ResourceWarning DB</span>
         </div>
         <div class="stat-card">
-          <span class="num">3</span>
+          <span class="num">4</span>
           <span class="lbl">Tabel Relasional SQLite</span>
         </div>
         <div class="stat-card">
@@ -653,14 +653,14 @@
           <tr>
             <td>Unit Test Backend &amp; PIN</td>
             <td><span class="mono">tests/test_suite.py</span></td>
-            <td class="ok">7 / 7</td>
-            <td>SQLite3, <span class="mono">try-except</span>, PBKDF2, rate limit 5x, isolasi peran, CRUD</td>
+            <td class="ok">14 / 14</td>
+            <td>4 tabel SQLite, backup/restore, PBKDF2, profil gudang, validasi ketat</td>
           </tr>
           <tr>
             <td>Unit Test Pandas Reporter</td>
             <td><span class="mono">tests/test_pandas_reporter.py</span></td>
-            <td class="ok">6 / 6</td>
-            <td>Ekspor CSV, blokir Karyawan, sanitasi CSV formula injection</td>
+            <td class="ok">7 / 7</td>
+            <td>Ekspor CSV + metadata gudang, blokir Karyawan, sanitasi formula CSV</td>
           </tr>
         </tbody>
       </table>
@@ -686,9 +686,9 @@
         <div class="box">
           <h3>Spesifikasi Poster (<span class="mono">docs/poster/</span>)</h3>
           <ul class="clean">
-            <li>Format cetak A4 Portrait (<span class="mono">210mm x 297mm</span>) tersedia dalam PDF dan PNG resolusi tinggi.</li>
-            <li>Memuat logo resmi UBSI, identitas lengkap Kelompok 4 beserta NIM, dan Dosen Pengampu.</li>
-            <li>Menampilkan tangkapan layar asli GUI Owner &amp; Karyawan, aturan bisnis, tabel hak akses, arsitektur modul, dan bukti pengujian.</li>
+            <li>Format cetak A4 Portrait (<span class="mono">210mm x 297mm</span>) sesuai palet <span class="mono">DESIGN.md</span>, tersedia dalam PDF dan PNG.</li>
+            <li>Memuat logo UBSI, logo Stokku baru, foto dan NIM anggota Kelompok 4, serta Dosen Pengampu.</li>
+            <li>Menampilkan GUI Mode Terang &amp; Gelap, matriks hak akses, dan QR Code repositori GitHub siap pindai.</li>
           </ul>
         </div>
       </div>
@@ -711,17 +711,20 @@
         <div class="box">
           <h3>Kesimpulan Utama</h3>
           <ul class="clean">
-            <li>Seluruh target Fase 1 (CLI UTS) dan Fase 2 (Desktop Tkinter, SQLite3 permanen, Role/PIN, Ekspor CSV, Poster A4, Makalah Final) telah selesai.</li>
-            <li>Seluruh 35 pengujian otomatis lulus 100% tanpa galat maupun kebocoran koneksi basis data.</li>
+            <li>Target Fase 1 (CLI) dan Fase 2 (Desktop Dual-Theme, SQLite3 WAL, Role/PIN, Profil Gudang, Ekspor CSV, Poster A4, Makalah) telah selesai.</li>
+            <li>Seluruh 43 pengujian otomatis (36 unit test + 7 skenario P7) lulus 100% dengan <span class="mono">0 ResourceWarning</span>.</li>
           </ul>
         </div>
-        <div class="box-accent">
-          <h3>Perintah Menjalankan Aplikasi</h3>
-          <ul class="clean">
-            <li>Desktop GUI Fase 2: <span class="mono">python3 main.py</span></li>
-            <li>PIN Bawaan: Owner <span class="mono">1234</span> | Karyawan <span class="mono">0000</span></li>
-            <li>Suite Pengujian: <span class="mono">python3 -m unittest discover -s tests</span></li>
-          </ul>
+        <div class="box-accent" style="display: flex; align-items: center; justify-content: space-between; gap: 4mm;">
+          <div>
+            <h3>Akses Proyek &amp; Demo</h3>
+            <ul class="clean">
+              <li>Jalankan GUI: <span class="mono">python3 main.py</span></li>
+              <li>Uji Suite: <span class="mono">python3 -m unittest discover -s tests</span></li>
+              <li>Repo: <span class="mono">github.com/Curzyori/Stokku-Desktop</span></li>
+            </ul>
+          </div>
+          <img src="../assets/qr_github.png" alt="QR Code GitHub Stokku Desktop" style="width: 24mm; height: 24mm; border: 1px solid #CBD5E1; border-radius: 1.5mm; background: #FFFFFF; padding: 1mm; flex-shrink: 0;" />
         </div>
       </div>
       <table class="ledger">
