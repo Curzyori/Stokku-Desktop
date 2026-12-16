@@ -1,0 +1,139 @@
+name: Rilis Multiplatform Stokku Desktop
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Pengujian Otomatis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pasang dependensi
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Jalankan unit test (ketat ResourceWarning)
+        run: python -W error::ResourceWarning -m unittest discover -s tests -v
+
+      - name: Jalankan skenario uji Fase 1
+        run: python progress_p7/test_skenario.py
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x64
+            os: windows-latest
+            artifact: Stokku-Desktop-Windows-x64.exe
+          - target: macos
+            os: macos-latest
+            artifact: Stokku-Desktop-macOS.zip
+          - target: linux-x64
+            os: ubuntu-latest
+            artifact: Stokku-Desktop-Linux-x64
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pasang Tkinter (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk
+
+      - name: Pasang dependensi & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build Windows (.exe)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed ^
+            --name Stokku-Desktop-Windows-x64 ^
+            --add-data "docs/assets/logo_stokku_icon.png;docs/assets" ^
+            main.py
+
+      - name: Build macOS (.app + .zip)
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --clean --windowed \
+            --name Stokku-Desktop \
+            --add-data "docs/assets/logo_stokku_icon.png:docs/assets" \
+            main.py
+          ditto -c -k --sequesterRsrc --keepParent dist/Stokku-Desktop.app dist/Stokku-Desktop-macOS.zip
+
+      - name: Build Linux (binary)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconfirm --clean --onefile \
+            --name Stokku-Desktop-Linux-x64 \
+            --add-data "docs/assets/logo_stokku_icon.png:docs/assets" \
+            main.py
+
+      - name: Unggah artefak build
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.target }}
+          path: dist/${{ matrix.artifact }}
+
+  publish:
+    name: Terbitkan GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode sumber
+        uses: actions/checkout@v4
+
+      - name: Unduh seluruh artefak build
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Sertakan Poster A4 PDF
+        run: cp docs/poster/POSTER_STOKKU_DESKTOP_A4.pdf release-assets/
+
+      - name: Buat GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release-assets/* \
+            --title "Stokku Desktop ${GITHUB_REF_NAME}" \
+            --notes "Rilis resmi **Stokku Desktop ${GITHUB_REF_NAME}** untuk Windows, macOS, dan Linux (beserta Poster Proyek A4 PDF).
+
+          ### Unduhan
+          - **Windows (x64)**: \`Stokku-Desktop-Windows-x64.exe\` (langsung jalankan, tidak perlu instal Python)
+          - **macOS**: \`Stokku-Desktop-macOS.zip\` (ekstrak lalu jalankan \`Stokku-Desktop.app\`)
+          - **Linux (x64)**: \`Stokku-Desktop-Linux-x64\` (jalankan \`chmod +x Stokku-Desktop-Linux-x64 && ./Stokku-Desktop-Linux-x64\`)
+          - **Poster A4**: \`POSTER_STOKKU_DESKTOP_A4.pdf\`
+
+          ### Catatan
+          - Data tersimpan secara lokal di \`stok_gudang.db\` (di folder executable pada Windows/Linux, atau \`~/Library/Application Support/StokkuDesktop/\` pada macOS).
+          - Lihat [Panduan Pengguna](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/PANDUAN_PENGGUNA.md) untuk PIN awal dan petunjuk penggunaan."

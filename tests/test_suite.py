@@ -4,8 +4,10 @@ PIC: YUKEN VELINO (15260767) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
 from pathlib import Path
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from app.database.db_manager import (
     DEFAULT_PIN_KARYAWAN,
@@ -24,6 +26,7 @@ from app.services.validator import (
     validasi_teks,
 )
 from app.utils.logger import get_logger
+from app.utils.paths import get_asset_path, get_data_dir
 
 
 class TestFase2BackendSuite(unittest.TestCase):
@@ -384,6 +387,36 @@ class TestFase2BackendSuite(unittest.TestCase):
         )
         self.assertFalse(ok_sama)
         self.assertIn("tidak boleh sama", msg_sama)
+
+    def test_15_resolver_path_normal_dan_frozen(self):
+        # Mode sumber normal
+        aset = get_asset_path("docs", "assets", "logo_stokku_icon.png")
+        self.assertTrue(aset.exists())
+        self.assertTrue((get_data_dir() / "main.py").exists())
+
+        # Simulasi mode frozen PyInstaller (Linux/Windows & macOS)
+        fake_exe = Path("/tmp/stokku_dist/Stokku-Desktop")
+        fake_meipass = Path("/tmp/stokku_meipass")
+        with (
+            patch.object(sys, "frozen", True, create=True),
+            patch.object(sys, "_MEIPASS", str(fake_meipass), create=True),
+            patch.object(sys, "executable", str(fake_exe)),
+            patch.object(sys, "platform", "linux"),
+        ):
+            self.assertEqual(get_data_dir(), fake_exe.resolve().parent)
+            self.assertEqual(
+                get_asset_path("docs", "assets", "logo_stokku_icon.png"),
+                fake_meipass / "docs" / "assets" / "logo_stokku_icon.png",
+            )
+
+        with (
+            patch.object(sys, "frozen", True, create=True),
+            patch.object(sys, "platform", "darwin"),
+        ):
+            self.assertEqual(
+                get_data_dir(),
+                Path.home() / "Library" / "Application Support" / "StokkuDesktop",
+            )
 
 
 if __name__ == "__main__":

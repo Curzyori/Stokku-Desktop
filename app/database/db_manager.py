@@ -11,7 +11,9 @@ from pathlib import Path
 import secrets
 import sqlite3
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "stok_gudang.db"
+from app.utils.paths import get_data_dir
+
+DEFAULT_DB_PATH = get_data_dir() / "stok_gudang.db"
 DEFAULT_PIN_OWNER = "1234"
 DEFAULT_PIN_KARYAWAN = "0000"
 
