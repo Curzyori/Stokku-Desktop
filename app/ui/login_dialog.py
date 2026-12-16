@@ -1,0 +1,241 @@
+"""
+Dialog Login Peran (Owner / Karyawan) & Ubah PIN Berbasis Tkinter (Pertemuan 11 & 12)
+PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
+"""
+
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+from app.services.auth_service import ROLE_KARYAWAN, ROLE_OWNER, AuthService
+
+
+def pusatkan_jendela(win: tk.Misc, lebar: int, tinggi: int) -> None:
+    """Menempatkan jendela di tengah layar."""
+    win.update_idletasks()
+    x = max(0, (win.winfo_screenwidth() - lebar) // 2)
+    y = max(0, (win.winfo_screenheight() - tinggi) // 2)
+    win.geometry(f"{lebar}x{tinggi}+{x}+{y}")
+
+
+class LoginDialog(tk.Toplevel):
+    """Dialog pemilihan peran dan verifikasi PIN sebelum masuk ke aplikasi."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        auth_service: AuthService,
+        role_awal: str = ROLE_OWNER,
+    ) -> None:
+        super().__init__(parent)
+        self.auth_service = auth_service
+        self.hasil_role: str | None = None
+
+        self.title("Masuk Akun - Stokku Desktop")
+        self.resizable(False, False)
+        self.configure(bg="#F1F5F9")
+        self.transient(parent)
+        self.grab_set()
+
+        self.var_role = tk.StringVar(value=role_awal)
+        self.var_pin = tk.StringVar()
+        self.var_error = tk.StringVar()
+
+        self._bangun_ui()
+        pusatkan_jendela(self, 380, 310)
+
+        self.protocol("WM_DELETE_WINDOW", self._batal)
+        self.bind("<Return>", lambda _e: self._proses_login())
+        self.entry_pin.focus_set()
+
+    def _bangun_ui(self) -> None:
+        header = tk.Frame(self, bg="#1E3A5F", padx=20, pady=14)
+        header.pack(fill="x")
+        tk.Label(
+            header,
+            text="Stokku Desktop",
+            font=("Segoe UI", 14, "bold"),
+            fg="#FFFFFF",
+            bg="#1E3A5F",
+        ).pack(anchor="w")
+        tk.Label(
+            header,
+            text="Pilih peran dan masukkan PIN akses",
+            font=("Segoe UI", 9),
+            fg="#CBD5E1",
+            bg="#1E3A5F",
+        ).pack(anchor="w")
+
+        body = tk.Frame(self, bg="#F1F5F9", padx=22, pady=16)
+        body.pack(fill="both", expand=True)
+
+        tk.Label(
+            body,
+            text="Peran Pengguna:",
+            font=("Segoe UI", 10, "bold"),
+            bg="#F1F5F9",
+            fg="#0F172A",
+        ).pack(anchor="w")
+
+        frame_role = tk.Frame(body, bg="#F1F5F9", pady=6)
+        frame_role.pack(fill="x")
+        ttk.Radiobutton(
+            frame_role,
+            text="Owner (Akses Penuh)",
+            value=ROLE_OWNER,
+            variable=self.var_role,
+        ).pack(side="left", padx=(0, 14))
+        ttk.Radiobutton(
+            frame_role,
+            text="Karyawan (Gudang)",
+            value=ROLE_KARYAWAN,
+            variable=self.var_role,
+        ).pack(side="left")
+
+        tk.Label(
+            body,
+            text="PIN Akses (4-6 digit):",
+            font=("Segoe UI", 10, "bold"),
+            bg="#F1F5F9",
+            fg="#0F172A",
+        ).pack(anchor="w", pady=(8, 4))
+
+        self.entry_pin = ttk.Entry(
+            body, textvariable=self.var_pin, show="•", font=("Segoe UI", 12)
+        )
+        self.entry_pin.pack(fill="x", ipady=4)
+
+        tk.Label(
+            body,
+            textvariable=self.var_error,
+            font=("Segoe UI", 9),
+            fg="#B91C1C",
+            bg="#F1F5F9",
+            wraplength=330,
+            justify="left",
+        ).pack(anchor="w", pady=(6, 4))
+
+        tk.Label(
+            body,
+            text="PIN bawaan awal: Owner 1234 | Karyawan 0000",
+            font=("Segoe UI", 8),
+            fg="#64748B",
+            bg="#F1F5F9",
+        ).pack(anchor="w", pady=(0, 10))
+
+        aksi = tk.Frame(body, bg="#F1F5F9")
+        aksi.pack(fill="x")
+        ttk.Button(aksi, text="Batal", command=self._batal).pack(
+            side="right", padx=(8, 0)
+        )
+        ttk.Button(aksi, text="Masuk", command=self._proses_login).pack(side="right")
+
+    def _proses_login(self) -> None:
+        role = self.var_role.get()
+        pin = self.var_pin.get()
+        sukses, pesan = self.auth_service.verifikasi_login(role, pin)
+        if not sukses:
+            self.var_error.set(pesan)
+            self.var_pin.set("")
+            self.entry_pin.focus_set()
+            return
+        self.hasil_role = role
+        self.destroy()
+
+    def _batal(self) -> None:
+        self.hasil_role = None
+        self.destroy()
+
+
+class UbahPinDialog(tk.Toplevel):
+    """Dialog pembaruan PIN untuk Owner dan Karyawan (khusus Owner)."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        auth_service: AuthService,
+        role_aktif: str,
+    ) -> None:
+        super().__init__(parent)
+        self.auth_service = auth_service
+        self.role_aktif = role_aktif
+
+        self.title("Ubah PIN Akses")
+        self.resizable(False, False)
+        self.configure(bg="#F1F5F9")
+        self.transient(parent)
+        self.grab_set()
+
+        self.var_target = tk.StringVar(value=ROLE_KARYAWAN)
+        self.var_pin_owner = tk.StringVar()
+        self.var_pin_baru = tk.StringVar()
+        self.var_konfirmasi = tk.StringVar()
+
+        self._bangun_ui()
+        pusatkan_jendela(self, 380, 330)
+        self.bind("<Return>", lambda _e: self._simpan())
+
+    def _bangun_ui(self) -> None:
+        body = tk.Frame(self, bg="#F1F5F9", padx=22, pady=18)
+        body.pack(fill="both", expand=True)
+
+        tk.Label(
+            body,
+            text="Peran yang Diubah PIN-nya:",
+            font=("Segoe UI", 9, "bold"),
+            bg="#F1F5F9",
+            fg="#0F172A",
+        ).pack(anchor="w")
+
+        frame_target = tk.Frame(body, bg="#F1F5F9", pady=4)
+        frame_target.pack(fill="x", pady=(0, 8))
+        ttk.Radiobutton(
+            frame_target, text="Karyawan", value=ROLE_KARYAWAN, variable=self.var_target
+        ).pack(side="left", padx=(0, 16))
+        ttk.Radiobutton(
+            frame_target, text="Owner", value=ROLE_OWNER, variable=self.var_target
+        ).pack(side="left")
+
+        for label_teks, var in (
+            ("PIN Owner Saat Ini:", self.var_pin_owner),
+            ("PIN Baru (4-6 digit angka):", self.var_pin_baru),
+            ("Konfirmasi PIN Baru:", self.var_konfirmasi),
+        ):
+            tk.Label(
+                body,
+                text=label_teks,
+                font=("Segoe UI", 9, "bold"),
+                bg="#F1F5F9",
+                fg="#0F172A",
+            ).pack(anchor="w", pady=(6, 2))
+            ttk.Entry(body, textvariable=var, show="•", font=("Segoe UI", 11)).pack(
+                fill="x", ipady=3
+            )
+
+        aksi = tk.Frame(body, bg="#F1F5F9", pady=14)
+        aksi.pack(fill="x")
+        ttk.Button(aksi, text="Batal", command=self.destroy).pack(
+            side="right", padx=(8, 0)
+        )
+        ttk.Button(aksi, text="Simpan PIN", command=self._simpan).pack(side="right")
+
+    def _simpan(self) -> None:
+        if self.var_pin_baru.get() != self.var_konfirmasi.get():
+            messagebox.showerror(
+                "PIN Tidak Cocok",
+                "Konfirmasi PIN baru harus sama dengan PIN baru.",
+                parent=self,
+            )
+            return
+
+        sukses, pesan = self.auth_service.ubah_pin(
+            role_aktif=self.role_aktif,
+            role_target=self.var_target.get(),
+            pin_owner_saat_ini=self.var_pin_owner.get(),
+            pin_baru=self.var_pin_baru.get(),
+        )
+        if not sukses:
+            messagebox.showerror("Gagal Mengubah PIN", pesan, parent=self)
+            return
+
+        messagebox.showinfo("Berhasil", pesan, parent=self)
+        self.destroy()
