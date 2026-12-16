@@ -65,9 +65,9 @@ Untuk mencegah konflik perubahan berkas pada git:
 ---
 
 ## Fase 2: Rencana Menuju Evaluasi UAS (P09-P16)
-> **Status: Bagian 4 s.d. 7 (kode aplikasi desktop, SQLite3, Role/PIN, Pandas CSV) dan Poster A4 (`TASK-2.12b`) sudah selesai dan terverifikasi.**
+> **Status: Bagian 4 s.d. 7 (kode aplikasi desktop, SQLite3, Role/PIN, Pandas CSV), Makalah Final (`TASK-2.11`), dan Poster A4 (`TASK-2.12b`) sudah selesai dan terverifikasi.**
 >
-> Sisa pekerjaan menuju UAS: `TASK-2.11` (Makalah Final UBSI), `TASK-2.12` (Slide Presentasi Final UAS), dan `TASK-2.13` (Demonstrasi Akhir).
+> Sisa pekerjaan menuju UAS: `TASK-2.12` (Slide Presentasi Final UAS) dan `TASK-2.13` (Demonstrasi Akhir).
 
 ### Bagian 4: Modularisasi Fungsi dan Penanganan Eksepsi (P09, P10)
 - [x] TASK-2.1 (P09 - Fungsi Modular):
@@ -110,7 +110,7 @@ Untuk mencegah konflik perubahan berkas pada git:
 - [x] TASK-2.10: Pembuatan berkas `main.py` di direktori utama proyek sebagai titik masuk eksekusi antarmuka desktop. (PIC: YUKEN)
 
 ### Bagian 8: Makalah Akademik, Slide Presentasi, Poster, dan Demonstrasi (P13-P16)
-- [ ] TASK-2.11 (Makalah Resmi UBSI):
+- [x] TASK-2.11 (Makalah Resmi UBSI):
   - Penyusunan dokumen makalah laporan akhir sesuai pedoman resmi UBSI:
     - Halaman Judul (Logo UBSI, Nama Dosen: Ali Mustopa, M.Kom, Kelompok 4).
     - Kata Pengantar dan Daftar Isi.
