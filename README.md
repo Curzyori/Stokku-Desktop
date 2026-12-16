@@ -647,10 +647,13 @@ Belum dibuat (target Fase 2):
 │   ├── database/db_manager.py
 │   ├── services/stok_service.py
 │   ├── services/validator.py
+│   ├── services/auth_service.py
 │   ├── ui/main_window.py
 │   ├── ui/table_view.py
 │   ├── ui/dialogs.py
+│   ├── ui/login_dialog.py
 │   └── reports/pandas_reporter.py
+├── docs/poster/                                # Poster proyek A4 siap cetak (.pdf dan .png)
 └── main.py                                     # Titik masuk aplikasi desktop
 ```
 
@@ -982,12 +985,13 @@ Transaksi 50 Rim pada barang dengan stok 10 Rim ditolak, lalu transaksi 4 Rim di
 | :--- | :--- | :--- |
 | Fungsi modular dengan `def`, parameter bawaan, dan `return` | P09 | Akan datang |
 | Pemisahan multi-berkas dan penanganan `try...except` formal | P10 | Akan datang |
-| Basis data SQLite3 permanen (`stok_gudang.db`) dengan tabel `barang` dan `riwayat_transaksi` | P10 | Akan datang |
+| Basis data SQLite3 permanen (`stok_gudang.db`) dengan tabel `barang`, `riwayat_transaksi`, dan `pengaturan_akses` | P10 | Akan datang |
+| Sistem akses Role (`Owner` & `Karyawan`) berbasis PIN (`hashlib`) dengan pembatasan tampilan UI dan jejak pelaku mutasi | P10-P12 | Akan datang |
 | GUI desktop Tkinter dengan `ttk.Treeview` | P11-P12 | Akan datang |
 | Fitur Ubah Barang, Hapus Barang, dan Pencarian langsung | P11-P12 | Akan datang |
 | Kartu ringkasan di antarmuka utama | P11-P12 | Akan datang |
 | Ekspor laporan | P12 | Akan datang |
-| Naskah laporan final dan slide presentasi UAS | P13-P14 | Akan datang |
+| Naskah laporan final, slide presentasi UAS, dan Poster proyek ukuran A4 siap cetak (PDF & PNG) | P13-P14 | Akan datang |
 | Demonstrasi laboratorium | P15-P16 | Akan datang |
 
 [Kembali ke Daftar Isi](#daftar-isi)
