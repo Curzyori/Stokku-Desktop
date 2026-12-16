@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app.services.stok_service import StokService
+from app.services.validator import ValidationError, validasi_bilangan_bulat
 from app.ui.login_dialog import pusatkan_jendela
 from app.ui.theme import THEMES
 
@@ -52,6 +53,10 @@ def _hanya_digit_atau_pemisah(nilai_baru: str) -> bool:
     return all(ch.isdigit() or ch in ".," for ch in nilai_baru)
 
 
+def _hanya_kode_barang(nilai_baru: str) -> bool:
+    return nilai_baru == "" or (len(nilai_baru) <= 20 and nilai_baru.isalnum())
+
+
 class BarangFormDialog(tk.Toplevel):
     """Form dialog pop-up untuk menambah atau mengubah data barang (khusus Owner)."""
 
@@ -94,6 +99,9 @@ class BarangFormDialog(tk.Toplevel):
             "min_stok": tk.StringVar(value=str(self.barang.get("min_stok", "5"))),
         }
         self.widgets: dict[str, tk.Widget] = {}
+        self.var_error = tk.StringVar(value="")
+        for var in self.vars.values():
+            var.trace_add("write", lambda *_args: self.var_error.set(""))
 
         self._bangun_ui()
         self.update_idletasks()
@@ -123,6 +131,24 @@ class BarangFormDialog(tk.Toplevel):
 
         vcmd_digit = (self.register(_hanya_digit), "%P")
         vcmd_harga = (self.register(_hanya_digit_atau_pemisah), "%P")
+        vcmd_kode = (self.register(_hanya_kode_barang), "%P")
+        ivcmd_kode = (
+            self.register(
+                lambda: self.var_error.set(
+                    "Kode barang hanya boleh huruf dan angka (maksimal 20 karakter)."
+                )
+            ),
+        )
+        ivcmd_harga = (
+            self.register(
+                lambda: self.var_error.set("Kolom harga hanya boleh berisi angka.")
+            ),
+        )
+        ivcmd_stok = (
+            self.register(
+                lambda: self.var_error.set("Kolom stok hanya boleh berisi angka bulat.")
+            ),
+        )
 
         opsi_kategori = self._opsi_dropdown("kategori", KATEGORI_DEFAULT)
         opsi_satuan = self._opsi_dropdown("satuan", SATUAN_DEFAULT)
@@ -164,6 +190,7 @@ class BarangFormDialog(tk.Toplevel):
                     width=26,
                     validate="key",
                     validatecommand=vcmd_harga,
+                    invalidcommand=ivcmd_harga,
                 )
                 widget.bind(
                     "<KeyRelease>",
@@ -176,7 +203,22 @@ class BarangFormDialog(tk.Toplevel):
                     width=26,
                     validate="key",
                     validatecommand=vcmd_digit,
+                    invalidcommand=ivcmd_stok,
                 )
+            elif key == "kode_barang" and self.mode == "tambah":
+                widget = ttk.Entry(
+                    body,
+                    textvariable=self.vars[key],
+                    width=26,
+                    validate="key",
+                    validatecommand=vcmd_kode,
+                    invalidcommand=ivcmd_kode,
+                )
+                widget.bind(
+                    "<KeyRelease>",
+                    lambda _e, w=widget: self._on_ketik_kode(w),
+                )
+                widget.focus_set()
             else:
                 state = (
                     "readonly"
@@ -194,8 +236,18 @@ class BarangFormDialog(tk.Toplevel):
 
         body.grid_columnconfigure(1, weight=1)
 
-        aksi = tk.Frame(body, bg=t["canvas"], pady=14)
-        aksi.grid(row=len(daftar_field), column=0, columnspan=2, sticky="ew")
+        tk.Label(
+            body,
+            textvariable=self.var_error,
+            font=("Noto Sans", 9),
+            fg=t["kritis_fg"],
+            bg=t["canvas"],
+            wraplength=390,
+            justify="left",
+        ).grid(row=len(daftar_field), column=0, columnspan=2, sticky="w", pady=(6, 2))
+
+        aksi = tk.Frame(body, bg=t["canvas"], pady=10)
+        aksi.grid(row=len(daftar_field) + 1, column=0, columnspan=2, sticky="ew")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
             side="right", padx=(8, 0)
         )
@@ -203,7 +255,50 @@ class BarangFormDialog(tk.Toplevel):
             aksi, text="Simpan", style="Primary.TButton", command=self._simpan
         ).pack(side="right")
 
+    def _on_ketik_kode(self, widget: ttk.Entry) -> None:
+        teks = self.vars["kode_barang"].get()
+        atas = teks.upper()
+        if teks != atas:
+            self.vars["kode_barang"].set(atas)
+            widget.icursor(tk.END)
+
+    def _fokus_field_dari_pesan(self, pesan: str) -> None:
+        teks = pesan.lower()
+        urutan = (
+            ("kode", "kode_barang"),
+            ("nama barang", "nama_barang"),
+            ("kategori", "kategori"),
+            ("satuan", "satuan"),
+            ("harga beli", "harga_beli"),
+            ("harga jual", "harga_jual"),
+            ("stok awal", "stok"),
+            ("minimum", "min_stok"),
+        )
+        for kata, key in urutan:
+            if kata in teks and key in self.widgets:
+                self.widgets[key].focus_set()
+                return
+
     def _simpan(self) -> None:
+        try:
+            beli = validasi_bilangan_bulat(
+                self.vars["harga_beli"].get(), "Harga beli", min_val=0
+            )
+            jual = validasi_bilangan_bulat(
+                self.vars["harga_jual"].get(), "Harga jual", min_val=0
+            )
+            if jual < beli:
+                lanjut = messagebox.askyesno(
+                    "Peringatan Harga Jual",
+                    f"Harga jual (Rp {jual:,}) lebih rendah dari harga beli (Rp {beli:,}). Tetap simpan?",
+                    parent=self,
+                )
+                if not lanjut:
+                    self.widgets["harga_jual"].focus_set()
+                    return
+        except ValidationError:
+            pass
+
         payload = {k: v.get() for k, v in self.vars.items()}
         if self.mode == "tambah":
             sukses, pesan = self.stok_service.tambah_barang_baru(self.role, payload)
@@ -213,7 +308,8 @@ class BarangFormDialog(tk.Toplevel):
             )
 
         if not sukses:
-            messagebox.showerror("Validasi Gagal", pesan, parent=self)
+            self.var_error.set(pesan)
+            self._fokus_field_dari_pesan(pesan)
             return
 
         messagebox.showinfo("Berhasil", pesan, parent=self)
@@ -257,6 +353,8 @@ class MutasiDialog(tk.Toplevel):
         ket_default = "Pasokan Pemasok" if self.jenis == "MASUK" else "Penjualan Toko"
         self.var_jumlah = tk.StringVar()
         self.var_ket = tk.StringVar(value=ket_default)
+        self.var_error = tk.StringVar(value="")
+        self.var_ket.trace_add("write", lambda *_args: self.var_error.set(""))
 
         self._bangun_ui()
         self.update_idletasks()
@@ -298,14 +396,23 @@ class MutasiDialog(tk.Toplevel):
             bg=t["canvas"],
             fg=t["ink"],
         ).pack(anchor="w", pady=(0, 4))
+        ivcmd_digit = (
+            self.register(
+                lambda: self.var_error.set(
+                    "Jumlah mutasi hanya boleh berupa angka bulat."
+                )
+            ),
+        )
         self.entry_jml = ttk.Entry(
             body,
             textvariable=self.var_jumlah,
             font=("DejaVu Sans Mono", 11),
             validate="key",
             validatecommand=vcmd_digit,
+            invalidcommand=ivcmd_digit,
         )
         self.entry_jml.pack(fill="x", ipady=3)
+        self.entry_jml.bind("<KeyRelease>", lambda _e: self._cek_jumlah_realtime())
         self.entry_jml.focus_set()
 
         tk.Label(
@@ -315,11 +422,22 @@ class MutasiDialog(tk.Toplevel):
             bg=t["canvas"],
             fg=t["ink"],
         ).pack(anchor="w", pady=(10, 4))
-        ttk.Entry(body, textvariable=self.var_ket, font=("Noto Sans", 10)).pack(
-            fill="x", ipady=3
+        self.entry_ket = ttk.Entry(
+            body, textvariable=self.var_ket, font=("Noto Sans", 10)
         )
+        self.entry_ket.pack(fill="x", ipady=3)
 
-        aksi = tk.Frame(body, bg=t["canvas"], pady=14)
+        tk.Label(
+            body,
+            textvariable=self.var_error,
+            font=("Noto Sans", 9),
+            fg=t["kritis_fg"],
+            bg=t["canvas"],
+            wraplength=360,
+            justify="left",
+        ).pack(anchor="w", pady=(8, 2))
+
+        aksi = tk.Frame(body, bg=t["canvas"], pady=10)
         aksi.pack(fill="x")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
             side="right", padx=(8, 0)
@@ -327,6 +445,19 @@ class MutasiDialog(tk.Toplevel):
         ttk.Button(
             aksi, text="Simpan Transaksi", style=style_btn, command=self._proses
         ).pack(side="right")
+
+    def _cek_jumlah_realtime(self) -> None:
+        teks = self.var_jumlah.get().strip()
+        if (
+            self.jenis == "KELUAR"
+            and teks.isdigit()
+            and int(teks) > int(self.barang["stok"])
+        ):
+            self.var_error.set(
+                f"Melebihi sisa stok fisik saat ini ({self.barang['stok']} {self.barang['satuan']})."
+            )
+        else:
+            self.var_error.set("")
 
     def _proses(self) -> None:
         if self.jenis == "MASUK":
@@ -345,10 +476,11 @@ class MutasiDialog(tk.Toplevel):
             )
 
         if not sukses:
-            if "Stok tidak mencukupi" in pesan:
-                messagebox.showwarning("Anti-Stok Minus", pesan, parent=self)
+            self.var_error.set(pesan)
+            if "keterangan" in pesan.lower():
+                self.entry_ket.focus_set()
             else:
-                messagebox.showerror("Transaksi Ditolak", pesan, parent=self)
+                self.entry_jml.focus_set()
             return
 
         messagebox.showinfo("Transaksi Berhasil", pesan, parent=self)
@@ -378,6 +510,9 @@ class ProfilGudangDialog(tk.Toplevel):
         profil = self.stok_service.get_profil_gudang()
         self.var_gudang = tk.StringVar(value=profil["nama_gudang"])
         self.var_owner = tk.StringVar(value=profil["nama_owner"])
+        self.var_error = tk.StringVar(value="")
+        self.var_gudang.trace_add("write", lambda *_args: self.var_error.set(""))
+        self.var_owner.trace_add("write", lambda *_args: self.var_error.set(""))
 
         self.title("Profil Gudang")
         self.resizable(False, False)
@@ -414,9 +549,11 @@ class ProfilGudangDialog(tk.Toplevel):
             bg=t["canvas"],
             fg=t["ink"],
         ).pack(anchor="w", pady=(0, 4))
-        entry_gudang = ttk.Entry(body, textvariable=self.var_gudang, font=("Noto Sans", 10))
-        entry_gudang.pack(fill="x", ipady=3)
-        entry_gudang.focus_set()
+        self.entry_gudang = ttk.Entry(
+            body, textvariable=self.var_gudang, font=("Noto Sans", 10)
+        )
+        self.entry_gudang.pack(fill="x", ipady=3)
+        self.entry_gudang.focus_set()
 
         tk.Label(
             body,
@@ -425,11 +562,22 @@ class ProfilGudangDialog(tk.Toplevel):
             bg=t["canvas"],
             fg=t["ink"],
         ).pack(anchor="w", pady=(10, 4))
-        ttk.Entry(body, textvariable=self.var_owner, font=("Noto Sans", 10)).pack(
-            fill="x", ipady=3
+        self.entry_owner = ttk.Entry(
+            body, textvariable=self.var_owner, font=("Noto Sans", 10)
         )
+        self.entry_owner.pack(fill="x", ipady=3)
 
-        aksi = tk.Frame(body, bg=t["canvas"], pady=14)
+        tk.Label(
+            body,
+            textvariable=self.var_error,
+            font=("Noto Sans", 9),
+            fg=t["kritis_fg"],
+            bg=t["canvas"],
+            wraplength=350,
+            justify="left",
+        ).pack(anchor="w", pady=(8, 2))
+
+        aksi = tk.Frame(body, bg=t["canvas"], pady=10)
         aksi.pack(fill="x")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
             side="right", padx=(8, 0)
@@ -443,7 +591,11 @@ class ProfilGudangDialog(tk.Toplevel):
             self.role, self.var_gudang.get(), self.var_owner.get()
         )
         if not sukses:
-            messagebox.showerror("Gagal Menyimpan", pesan, parent=self)
+            self.var_error.set(pesan)
+            if "pemilik" in pesan.lower():
+                self.entry_owner.focus_set()
+            else:
+                self.entry_gudang.focus_set()
             return
 
         messagebox.showinfo("Profil Diperbarui", pesan, parent=self)

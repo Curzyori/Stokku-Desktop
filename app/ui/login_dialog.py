@@ -130,6 +130,13 @@ class LoginDialog(tk.Toplevel):
         ).pack(anchor="w", pady=(8, 4))
 
         vcmd_pin = (self.register(_hanya_pin_angka), "%P")
+        ivcmd_pin = (
+            self.register(
+                lambda: self.var_error.set(
+                    "PIN hanya boleh berisi 4 sampai 6 digit angka."
+                )
+            ),
+        )
         self.entry_pin = ttk.Entry(
             body,
             textvariable=self.var_pin,
@@ -137,6 +144,7 @@ class LoginDialog(tk.Toplevel):
             font=("DejaVu Sans Mono", 12),
             validate="key",
             validatecommand=vcmd_pin,
+            invalidcommand=ivcmd_pin,
         )
         self.entry_pin.pack(fill="x", ipady=4)
 
@@ -202,6 +210,9 @@ class UbahPinDialog(tk.Toplevel):
         self.var_pin_owner = tk.StringVar()
         self.var_pin_baru = tk.StringVar()
         self.var_konfirmasi = tk.StringVar()
+        self.var_error = tk.StringVar(value="")
+        for var in (self.var_pin_owner, self.var_pin_baru, self.var_konfirmasi):
+            var.trace_add("write", lambda *_args: self.var_error.set(""))
 
         self._bangun_ui()
         self.update_idletasks()
@@ -233,6 +244,14 @@ class UbahPinDialog(tk.Toplevel):
         ).pack(side="left")
 
         vcmd_pin = (self.register(_hanya_pin_angka), "%P")
+        ivcmd_pin = (
+            self.register(
+                lambda: self.var_error.set(
+                    "PIN hanya boleh berisi 4 sampai 6 digit angka."
+                )
+            ),
+        )
+        entries_pin: list[ttk.Entry] = []
         for label_teks, var in (
             ("PIN Owner Saat Ini:", self.var_pin_owner),
             ("PIN Baru (4-6 digit angka):", self.var_pin_baru),
@@ -245,16 +264,31 @@ class UbahPinDialog(tk.Toplevel):
                 bg=t["canvas"],
                 fg=t["ink"],
             ).pack(anchor="w", pady=(6, 2))
-            ttk.Entry(
+            ent = ttk.Entry(
                 body,
                 textvariable=var,
                 show="•",
                 font=("DejaVu Sans Mono", 11),
                 validate="key",
                 validatecommand=vcmd_pin,
-            ).pack(fill="x", ipady=3)
+                invalidcommand=ivcmd_pin,
+            )
+            ent.pack(fill="x", ipady=3)
+            entries_pin.append(ent)
 
-        aksi = tk.Frame(body, bg=t["canvas"], pady=14)
+        self.entry_pin_lama, self.entry_pin_baru, self.entry_pin_konf = entries_pin
+
+        tk.Label(
+            body,
+            textvariable=self.var_error,
+            font=("Noto Sans", 9),
+            fg=t["kritis_fg"],
+            bg=t["canvas"],
+            wraplength=340,
+            justify="left",
+        ).pack(anchor="w", pady=(8, 2))
+
+        aksi = tk.Frame(body, bg=t["canvas"], pady=10)
         aksi.pack(fill="x")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
             side="right", padx=(8, 0)
@@ -265,11 +299,8 @@ class UbahPinDialog(tk.Toplevel):
 
     def _simpan(self) -> None:
         if self.var_pin_baru.get() != self.var_konfirmasi.get():
-            messagebox.showerror(
-                "PIN Tidak Cocok",
-                "Konfirmasi PIN baru harus sama dengan PIN baru.",
-                parent=self,
-            )
+            self.var_error.set("Konfirmasi PIN baru harus sama dengan PIN baru.")
+            self.entry_pin_konf.focus_set()
             return
 
         sukses, pesan = self.auth_service.ubah_pin(
@@ -279,7 +310,11 @@ class UbahPinDialog(tk.Toplevel):
             pin_baru=self.var_pin_baru.get(),
         )
         if not sukses:
-            messagebox.showerror("Gagal Mengubah PIN", pesan, parent=self)
+            self.var_error.set(pesan)
+            if "pin baru" in pesan.lower():
+                self.entry_pin_baru.focus_set()
+            else:
+                self.entry_pin_lama.focus_set()
             return
 
         messagebox.showinfo("Berhasil", pesan, parent=self)
