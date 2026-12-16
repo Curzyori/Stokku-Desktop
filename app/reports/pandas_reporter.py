@@ -1,0 +1,216 @@
+"""
+Modul Laporan Analisis Tabular & Ekspor Data Pandas Fase 2 (Pertemuan 7 & 12)
+PIC: RENKYNA AFTANIA NASUTION (15260847) - Kelompok 4 Dasar Pemrograman 15.1C.30
+"""
+
+from pathlib import Path
+from typing import Any
+
+from app.services.stok_service import StokService
+
+try:
+    import pandas as pd
+
+    PANDAS_TERSEDIA = True
+except ImportError:
+    pd = None
+    PANDAS_TERSEDIA = False
+
+
+KOLOM_BARANG = [
+    "Kode",
+    "Nama Barang",
+    "Kategori",
+    "Satuan",
+    "Harga Beli",
+    "Harga Jual",
+    "Stok",
+    "Min Stok",
+    "Nilai Modal",
+    "Estimasi Omzet",
+    "Potensi Laba",
+    "Status",
+]
+
+KOLOM_MUTASI = [
+    "Tanggal",
+    "Kode",
+    "Nama Barang",
+    "Jenis",
+    "Jumlah",
+    "Stok Sebelum",
+    "Stok Sesudah",
+    "Pelaku",
+    "Keterangan",
+]
+
+
+def cek_ketersediaan_pandas() -> bool:
+    """Memeriksa apakah pustaka pandas sudah terpasang di lingkungan Python."""
+    return PANDAS_TERSEDIA
+
+
+def format_rupiah(nilai: Any) -> str:
+    """Memformat nilai angka menjadi representasi mata uang Rupiah."""
+    try:
+        angka = int(round(float(nilai)))
+        tanda = "-" if angka < 0 else ""
+        return f"{tanda}Rp {abs(angka):,}".replace(",", ".")
+    except (ValueError, TypeError):
+        return "Rp 0"
+
+
+class PandasReporter:
+    """Penyusun laporan DataFrame Pandas dan ekspor CSV khusus peran Owner."""
+
+    def __init__(self, stok_service: StokService) -> None:
+        self.stok_service = stok_service
+
+    def _pastikan_siap(self, role: str) -> None:
+        self.stok_service.auth.pastikan_izin(role, "akses_laporan_pandas")
+        if not PANDAS_TERSEDIA:
+            raise RuntimeError(
+                "Pustaka 'pandas' belum terpasang. Jalankan: pip install pandas"
+            )
+
+    def buat_dataframe_barang(self, role: str) -> Any:
+        """Menghasilkan DataFrame 12 kolom beserta perhitungan modal, omzet, dan laba."""
+        self._pastikan_siap(role)
+        daftar = self.stok_service.daftar_barang(role=role)
+        if not daftar:
+            return pd.DataFrame(columns=KOLOM_BARANG)
+
+        baris = []
+        for item in daftar:
+            harga_beli = int(item["harga_beli"])
+            harga_jual = int(item["harga_jual"])
+            stok = int(item["stok"])
+            min_stok = int(item["min_stok"])
+            baris.append(
+                {
+                    "Kode": item["kode_barang"],
+                    "Nama Barang": item["nama_barang"],
+                    "Kategori": item["kategori"],
+                    "Satuan": item["satuan"],
+                    "Harga Beli": harga_beli,
+                    "Harga Jual": harga_jual,
+                    "Stok": stok,
+                    "Min Stok": min_stok,
+                    "Nilai Modal": stok * harga_beli,
+                    "Estimasi Omzet": stok * harga_jual,
+                    "Potensi Laba": (harga_jual - harga_beli) * stok,
+                    "Status": item["status"],
+                }
+            )
+        return pd.DataFrame(baris, columns=KOLOM_BARANG)
+
+    def buat_dataframe_mutasi(self, role: str, filter_jenis: str = "SEMUA") -> Any:
+        """Menghasilkan DataFrame 9 kolom riwayat mutasi beserta pelaku."""
+        self._pastikan_siap(role)
+        riwayat = self.stok_service.riwayat_mutasi(role=role, filter_jenis=filter_jenis)
+        if not riwayat:
+            return pd.DataFrame(columns=KOLOM_MUTASI)
+
+        baris = [
+            {
+                "Tanggal": row["tanggal"],
+                "Kode": row["kode_barang"],
+                "Nama Barang": row["nama_barang"],
+                "Jenis": row["jenis_transaksi"],
+                "Jumlah": int(row["jumlah"]),
+                "Stok Sebelum": int(row["stok_sebelum"]),
+                "Stok Sesudah": int(row["stok_sesudah"]),
+                "Pelaku": row["pelaku"],
+                "Keterangan": row["keterangan"] or "",
+            }
+            for row in riwayat
+        ]
+        return pd.DataFrame(baris, columns=KOLOM_MUTASI)
+
+    def rekapitulasi_kategori(self, role: str) -> Any:
+        """Mengagregasi jumlah SKU, unit, nilai modal, dan rata-rata harga beli per kategori."""
+        df = self.buat_dataframe_barang(role)
+        kolom_rekap = [
+            "Kategori",
+            "Jumlah SKU",
+            "Total Unit",
+            "Total Nilai Modal",
+            "Rata-rata Harga Beli",
+        ]
+        if df.empty:
+            return pd.DataFrame(columns=kolom_rekap)
+
+        rekap = (
+            df.groupby("Kategori", as_index=False)
+            .agg(
+                **{
+                    "Jumlah SKU": ("Kode", "count"),
+                    "Total Unit": ("Stok", "sum"),
+                    "Total Nilai Modal": ("Nilai Modal", "sum"),
+                    "Rata-rata Harga Beli": ("Harga Beli", "mean"),
+                }
+            )
+        )
+        rekap["Rata-rata Harga Beli"] = rekap["Rata-rata Harga Beli"].round(0).astype(int)
+        return rekap
+
+    def statistik_deskriptif(self, role: str) -> dict:
+        """Menghitung ringkasan statistik inventaris dari DataFrame barang."""
+        df = self.buat_dataframe_barang(role)
+        if df.empty:
+            return {
+                "total_sku": 0,
+                "total_unit": 0,
+                "total_modal": 0,
+                "total_omzet": 0,
+                "potensi_laba": 0,
+                "jumlah_kritis": 0,
+                "produk_stok_terbanyak": "-",
+                "produk_stok_tersedikit": "-",
+            }
+
+        idx_max = df["Stok"].idxmax()
+        idx_min = df["Stok"].idxmin()
+        return {
+            "total_sku": int(len(df)),
+            "total_unit": int(df["Stok"].sum()),
+            "total_modal": int(df["Nilai Modal"].sum()),
+            "total_omzet": int(df["Estimasi Omzet"].sum()),
+            "potensi_laba": int(df["Potensi Laba"].sum()),
+            "jumlah_kritis": int((df["Status"] == "KRITIS").sum()),
+            "produk_stok_terbanyak": (
+                f"{df.loc[idx_max, 'Nama Barang']} ({int(df.loc[idx_max, 'Stok'])} {df.loc[idx_max, 'Satuan']})"
+            ),
+            "produk_stok_tersedikit": (
+                f"{df.loc[idx_min, 'Nama Barang']} ({int(df.loc[idx_min, 'Stok'])} {df.loc[idx_min, 'Satuan']})"
+            ),
+        }
+
+    def ekspor_csv_barang(
+        self, role: str, path_tujuan: str | Path
+    ) -> tuple[bool, str]:
+        """Mengekspor laporan DataFrame barang ke berkas CSV UTF-8 BOM."""
+        try:
+            df = self.buat_dataframe_barang(role)
+            tujuan = Path(path_tujuan)
+            tujuan.parent.mkdir(parents=True, exist_ok=True)
+            df.to_csv(tujuan, index=False, encoding="utf-8-sig")
+            return True, f"Laporan stok berhasil diekspor ke {tujuan.name}."
+        except (PermissionError, RuntimeError, OSError) as err:
+            return False, str(err)
+
+    def ekspor_csv_mutasi(
+        self,
+        role: str,
+        path_tujuan: str | Path,
+        filter_jenis: str = "SEMUA",
+    ) -> tuple[bool, str]:
+        """Mengekspor laporan DataFrame riwayat mutasi ke berkas CSV UTF-8 BOM."""
+        try:
+            df = self.buat_dataframe_mutasi(role, filter_jenis=filter_jenis)
+            tujuan = Path(path_tujuan)
+            tujuan.parent.mkdir(parents=True, exist_ok=True)
+            df.to_csv(tujuan, index=False, encoding="utf-8-sig")
+            return True, f"Laporan mutasi ({filter_jenis.upper()}) berhasil diekspor ke {tujuan.name}."
+        except (PermissionError, RuntimeError, OSError) as err:
+            return False, str(err)
