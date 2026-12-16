@@ -1,0 +1,106 @@
+"""
+Unit Test Modul Laporan & Ekspor Pandas Fase 2
+PIC: RENKYNA AFTANIA NASUTION (15260847) - Kelompok 4 Dasar Pemrograman 15.1C.30
+"""
+
+from pathlib import Path
+import tempfile
+import unittest
+
+from app.database.db_manager import DatabaseManager
+from app.reports.pandas_reporter import (
+    KOLOM_BARANG,
+    KOLOM_MUTASI,
+    PandasReporter,
+    cek_ketersediaan_pandas,
+)
+from app.services.auth_service import ROLE_KARYAWAN, ROLE_OWNER, AuthService
+from app.services.stok_service import StokService
+
+
+@unittest.skipUnless(cek_ketersediaan_pandas(), "Pustaka pandas belum terpasang")
+class TestPandasReporterFase2(unittest.TestCase):
+    def setUp(self):
+        self._tmp_dir = tempfile.TemporaryDirectory()
+        self.db = DatabaseManager(Path(self._tmp_dir.name) / "test_laporan.db")
+        self.db.init_db(seed_awal=True)
+        self.auth = AuthService(self.db)
+        self.service = StokService(self.db, self.auth)
+        self.reporter = PandasReporter(self.service)
+
+    def tearDown(self):
+        self._tmp_dir.cleanup()
+
+    def test_01_dataframe_barang_owner(self):
+        df = self.reporter.buat_dataframe_barang(ROLE_OWNER)
+        self.assertEqual(list(df.columns), KOLOM_BARANG)
+        self.assertEqual(len(df), 3)
+        # ATK01: stok 15 * harga_beli 3500 = 52500, omzet 15 * 5000 = 75000, laba = 22500
+        atk01 = df[df["Kode"] == "ATK01"].iloc[0]
+        self.assertEqual(int(atk01["Nilai Modal"]), 52500)
+        self.assertEqual(int(atk01["Estimasi Omzet"]), 75000)
+        self.assertEqual(int(atk01["Potensi Laba"]), 22500)
+        self.assertEqual(atk01["Status"], "AMAN")
+
+    def test_02_dataframe_mutasi_dan_filter(self):
+        krt01 = self.db.get_barang_by_kode("KRT01")
+        self.service.transaksi_keluar(ROLE_KARYAWAN, krt01["id"], 2, "Penjualan")
+
+        df_semua = self.reporter.buat_dataframe_mutasi(ROLE_OWNER, "SEMUA")
+        df_masuk = self.reporter.buat_dataframe_mutasi(ROLE_OWNER, "MASUK")
+        df_keluar = self.reporter.buat_dataframe_mutasi(ROLE_OWNER, "KELUAR")
+
+        self.assertEqual(list(df_semua.columns), KOLOM_MUTASI)
+        self.assertEqual(len(df_semua), 4)
+        self.assertEqual(len(df_masuk), 3)
+        self.assertEqual(len(df_keluar), 1)
+        self.assertEqual(df_keluar.iloc[0]["Pelaku"], ROLE_KARYAWAN)
+
+    def test_03_rekapitulasi_kategori_dan_statistik(self):
+        rekap = self.reporter.rekapitulasi_kategori(ROLE_OWNER)
+        self.assertEqual(len(rekap), 2)
+        atk = rekap[rekap["Kategori"] == "ATK"].iloc[0]
+        self.assertEqual(int(atk["Jumlah SKU"]), 2)
+        self.assertEqual(int(atk["Total Unit"]), 19)
+        self.assertEqual(int(atk["Total Nilai Modal"]), 62500)
+
+        stat = self.reporter.statistik_deskriptif(ROLE_OWNER)
+        self.assertEqual(stat["total_sku"], 3)
+        self.assertEqual(stat["total_unit"], 29)
+        self.assertEqual(stat["total_modal"], 482500)
+        self.assertEqual(stat["jumlah_kritis"], 1)
+        self.assertIn("Buku Tulis Kiky 38 Lembar", stat["produk_stok_terbanyak"])
+        self.assertIn("Pulpen Faster C600 Hitam", stat["produk_stok_tersedikit"])
+
+    def test_04_ekspor_csv_barang_dan_mutasi(self):
+        csv_barang = Path(self._tmp_dir.name) / "stok.csv"
+        csv_mutasi = Path(self._tmp_dir.name) / "mutasi.csv"
+
+        ok_b, _ = self.reporter.ekspor_csv_barang(ROLE_OWNER, csv_barang)
+        ok_m, _ = self.reporter.ekspor_csv_mutasi(ROLE_OWNER, csv_mutasi, "MASUK")
+
+        self.assertTrue(ok_b)
+        self.assertTrue(ok_m)
+        self.assertTrue(csv_barang.exists())
+        self.assertTrue(csv_mutasi.exists())
+        self.assertIn("ATK01", csv_barang.read_text(encoding="utf-8-sig"))
+        self.assertIn("Saldo Awal Sistem", csv_mutasi.read_text(encoding="utf-8-sig"))
+
+    def test_05_karyawan_ditolak_akses_dan_ekspor(self):
+        with self.assertRaises(PermissionError):
+            self.reporter.buat_dataframe_barang(ROLE_KARYAWAN)
+
+        ok_b, msg_b = self.reporter.ekspor_csv_barang(
+            ROLE_KARYAWAN, Path(self._tmp_dir.name) / "tolak_b.csv"
+        )
+        ok_m, msg_m = self.reporter.ekspor_csv_mutasi(
+            ROLE_KARYAWAN, Path(self._tmp_dir.name) / "tolak_m.csv"
+        )
+        self.assertFalse(ok_b)
+        self.assertFalse(ok_m)
+        self.assertIn("Akses ditolak", msg_b)
+        self.assertIn("Akses ditolak", msg_m)
+
+
+if __name__ == "__main__":
+    unittest.main()
