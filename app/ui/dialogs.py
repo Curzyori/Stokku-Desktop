@@ -1,0 +1,231 @@
+"""
+Dialog Form Tambah/Ubah Barang dan Transaksi Mutasi Stok (Pertemuan 11 & 12)
+PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
+"""
+
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+from app.services.stok_service import StokService
+from app.ui.login_dialog import pusatkan_jendela
+
+
+class BarangFormDialog(tk.Toplevel):
+    """Form dialog pop-up untuk menambah atau mengubah data barang (khusus Owner)."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        stok_service: StokService,
+        role: str,
+        mode: str = "tambah",
+        barang: dict | None = None,
+        on_sukses=None,
+    ) -> None:
+        super().__init__(parent)
+        self.stok_service = stok_service
+        self.role = role
+        self.mode = mode
+        self.barang = barang or {}
+        self.on_sukses = on_sukses
+
+        judul = "Tambah Barang Baru" if mode == "tambah" else "Ubah Data Barang"
+        self.title(judul)
+        self.resizable(False, False)
+        self.configure(bg="#F1F5F9")
+        self.transient(parent)
+        self.grab_set()
+
+        self.vars = {
+            "kode_barang": tk.StringVar(value=str(self.barang.get("kode_barang", ""))),
+            "nama_barang": tk.StringVar(value=str(self.barang.get("nama_barang", ""))),
+            "kategori": tk.StringVar(value=str(self.barang.get("kategori", ""))),
+            "satuan": tk.StringVar(value=str(self.barang.get("satuan", "Pcs"))),
+            "harga_beli": tk.StringVar(value=str(self.barang.get("harga_beli", ""))),
+            "harga_jual": tk.StringVar(value=str(self.barang.get("harga_jual", ""))),
+            "stok": tk.StringVar(value=str(self.barang.get("stok", "0"))),
+            "min_stok": tk.StringVar(value=str(self.barang.get("min_stok", "5"))),
+        }
+
+        self._bangun_ui()
+        tinggi = 440 if mode == "tambah" else 400
+        pusatkan_jendela(self, 420, tinggi)
+        self.bind("<Return>", lambda _e: self._simpan())
+
+    def _bangun_ui(self) -> None:
+        body = tk.Frame(self, bg="#F1F5F9", padx=22, pady=16)
+        body.pack(fill="both", expand=True)
+
+        daftar_field = [
+            ("Kode Barang (Alfanumerik)", "kode_barang"),
+            ("Nama Barang", "nama_barang"),
+            ("Kategori", "kategori"),
+            ("Satuan (Pcs/Rim/Dus)", "satuan"),
+            ("Harga Beli (Rp)", "harga_beli"),
+            ("Harga Jual (Rp)", "harga_jual"),
+        ]
+        if self.mode == "tambah":
+            daftar_field.append(("Stok Awal", "stok"))
+        daftar_field.append(("Batas Minimum Stok", "min_stok"))
+
+        for baris_idx, (label_teks, key) in enumerate(daftar_field):
+            tk.Label(
+                body,
+                text=label_teks,
+                font=("Segoe UI", 9, "bold"),
+                bg="#F1F5F9",
+                fg="#0F172A",
+            ).grid(row=baris_idx, column=0, sticky="w", pady=6, padx=(0, 12))
+
+            state = "readonly" if (key == "kode_barang" and self.mode == "ubah") else "normal"
+            entry = ttk.Entry(body, textvariable=self.vars[key], width=26, state=state)
+            entry.grid(row=baris_idx, column=1, sticky="ew", pady=6)
+            if baris_idx == 0 and state == "normal":
+                entry.focus_set()
+
+        body.grid_columnconfigure(1, weight=1)
+
+        aksi = tk.Frame(body, bg="#F1F5F9", pady=14)
+        aksi.grid(row=len(daftar_field), column=0, columnspan=2, sticky="ew")
+        ttk.Button(aksi, text="Batal", command=self.destroy).pack(
+            side="right", padx=(8, 0)
+        )
+        ttk.Button(aksi, text="Simpan", command=self._simpan).pack(side="right")
+
+    def _simpan(self) -> None:
+        payload = {k: v.get() for k, v in self.vars.items()}
+        if self.mode == "tambah":
+            sukses, pesan = self.stok_service.tambah_barang_baru(self.role, payload)
+        else:
+            sukses, pesan = self.stok_service.ubah_barang(
+                self.role, int(self.barang["id"]), payload
+            )
+
+        if not sukses:
+            messagebox.showerror("Validasi Gagal", pesan, parent=self)
+            return
+
+        messagebox.showinfo("Berhasil", pesan, parent=self)
+        if self.on_sukses:
+            self.on_sukses()
+        self.destroy()
+
+
+class MutasiDialog(tk.Toplevel):
+    """Dialog transaksi barang masuk atau barang keluar (anti-stok minus)."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        stok_service: StokService,
+        role: str,
+        barang: dict,
+        jenis: str = "MASUK",
+        on_sukses=None,
+    ) -> None:
+        super().__init__(parent)
+        self.stok_service = stok_service
+        self.role = role
+        self.barang = barang
+        self.jenis = jenis.upper()
+        self.on_sukses = on_sukses
+
+        judul = (
+            "Transaksi Barang Masuk (Restock)"
+            if self.jenis == "MASUK"
+            else "Transaksi Barang Keluar"
+        )
+        self.title(judul)
+        self.resizable(False, False)
+        self.configure(bg="#F1F5F9")
+        self.transient(parent)
+        self.grab_set()
+
+        ket_default = "Pasokan Pemasok" if self.jenis == "MASUK" else "Penjualan Toko"
+        self.var_jumlah = tk.StringVar()
+        self.var_ket = tk.StringVar(value=ket_default)
+
+        self._bangun_ui()
+        pusatkan_jendela(self, 400, 280)
+        self.bind("<Return>", lambda _e: self._proses())
+
+    def _bangun_ui(self) -> None:
+        warna_header = "#166534" if self.jenis == "MASUK" else "#9A3412"
+        header = tk.Frame(self, bg=warna_header, padx=18, pady=12)
+        header.pack(fill="x")
+        tk.Label(
+            header,
+            text=f"{self.barang['kode_barang']} - {self.barang['nama_barang']}",
+            font=("Segoe UI", 11, "bold"),
+            fg="#FFFFFF",
+            bg=warna_header,
+        ).pack(anchor="w")
+        tk.Label(
+            header,
+            text=f"Sisa stok fisik saat ini: {self.barang['stok']} {self.barang['satuan']}",
+            font=("Segoe UI", 9),
+            fg="#F1F5F9",
+            bg=warna_header,
+        ).pack(anchor="w")
+
+        body = tk.Frame(self, bg="#F1F5F9", padx=20, pady=16)
+        body.pack(fill="both", expand=True)
+
+        tk.Label(
+            body,
+            text=f"Kuantitas {self.jenis.title()} ({self.barang['satuan']}):",
+            font=("Segoe UI", 9, "bold"),
+            bg="#F1F5F9",
+            fg="#0F172A",
+        ).pack(anchor="w", pady=(0, 4))
+        entry_jml = ttk.Entry(body, textvariable=self.var_jumlah, font=("Segoe UI", 11))
+        entry_jml.pack(fill="x", ipady=3)
+        entry_jml.focus_set()
+
+        tk.Label(
+            body,
+            text="Keterangan:",
+            font=("Segoe UI", 9, "bold"),
+            bg="#F1F5F9",
+            fg="#0F172A",
+        ).pack(anchor="w", pady=(10, 4))
+        ttk.Entry(body, textvariable=self.var_ket, font=("Segoe UI", 10)).pack(
+            fill="x", ipady=3
+        )
+
+        aksi = tk.Frame(body, bg="#F1F5F9", pady=14)
+        aksi.pack(fill="x")
+        ttk.Button(aksi, text="Batal", command=self.destroy).pack(
+            side="right", padx=(8, 0)
+        )
+        ttk.Button(aksi, text="Simpan Transaksi", command=self._proses).pack(
+            side="right"
+        )
+
+    def _proses(self) -> None:
+        if self.jenis == "MASUK":
+            sukses, pesan = self.stok_service.transaksi_masuk(
+                self.role,
+                int(self.barang["id"]),
+                self.var_jumlah.get(),
+                self.var_ket.get(),
+            )
+        else:
+            sukses, pesan = self.stok_service.transaksi_keluar(
+                self.role,
+                int(self.barang["id"]),
+                self.var_jumlah.get(),
+                self.var_ket.get(),
+            )
+
+        if not sukses:
+            if "Stok tidak mencukupi" in pesan:
+                messagebox.showwarning("Anti-Stok Minus", pesan, parent=self)
+            else:
+                messagebox.showerror("Transaksi Ditolak", pesan, parent=self)
+            return
+
+        messagebox.showinfo("Transaksi Berhasil", pesan, parent=self)
+        if self.on_sukses:
+            self.on_sukses()
+        self.destroy()
