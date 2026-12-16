@@ -67,14 +67,14 @@ Jakarta, 16 Desember 2026
   - 2.3 Arsitektur Modular dan Desain Antarmuka Desktop Tkinter
   - 2.4 Pemetaan Implementasi Terhadap Silabus Perkuliahan UBSI (P01 - P16)
   - 2.5 Modul Analisis Tabular dan Ekspor CSV Berbasis Pandas
-  - 2.6 Hasil Pengujian Sistem Menyeluruh (35 Kasus Uji)
+  - 2.6 Hasil Pengujian Sistem Menyeluruh (43 Kasus Uji)
 - **BAB III: PENUTUP**
   - 3.1 Kesimpulan
   - 3.2 Saran Pengembangan
 - **DAFTAR PUSTAKA**
 - **LAMPIRAN**
   - Lampiran 1: Cuplikan Kode Inti Basis Data, Autentikasi PIN, dan Pelaporan Pandas
-  - Lampiran 2: Ringkasan Hasil Eksekusi 35 Pengujian
+  - Lampiran 2: Ringkasan Hasil Eksekusi 43 Pengujian
 
 ---
 
@@ -114,11 +114,11 @@ Ruang lingkup aplikasi ditetapkan sesuai batasan akademik semester 1 sebagai ber
 
 ### 1.4 Metode Pengembangan Perangkat Lunak
 Pengembangan Stokku Desktop menerapkan pendekatan modular (*modular development*) dengan pembagian berkas terisolasi untuk mencegah konflik penggabungan kode pada Git:
-1. **Lapisan Basis Data (`app/database/db_manager.py`, PIC: Yuken Velino):** Koneksi SQLite3, pembuatan skema 3 tabel, *seeding* awal, dan kueri berparameter.
+1. **Lapisan Basis Data (`app/database/db_manager.py`, PIC: Yuken Velino):** Koneksi SQLite3 WAL, pembuatan skema 4 tabel, *seeding* awal satu kali (`db_initialized`), *backup*/*restore*, dan kueri berparameter.
 2. **Lapisan Layanan & Validasi (`app/services/`, PIC: Yuken Velino):** Validasi input (`validator.py`), autentikasi PIN serta kontrol izin (`auth_service.py`), dan layanan mutasi stok (`stok_service.py`).
 3. **Lapisan Pelaporan (`app/reports/pandas_reporter.py`, PIC: Renkyna Aftania Nasution):** Pengolahan DataFrame Pandas, agregasi kategori, statistik deskriptif, dan ekspor CSV.
 4. **Lapisan Antarmuka & Poster (`app/ui/` dan `docs/poster/`, PIC: Mahardika Athaillah):** Dialog login PIN, tabel `ttk.Treeview`, dialog form tambah/ubah/mutasi, jendela utama, dan poster A4.
-5. **Pengujian Otomatis (`tests/` dan `progress_p7/test_skenario.py`):** Verifikasi regresi menyeluruh sebanyak 35 pengujian terotomatisasi.
+5. **Pengujian Otomatis (`tests/` dan `progress_p7/test_skenario.py`):** Verifikasi regresi menyeluruh sebanyak 43 pengujian terotomatisasi.
 
 ---
 
@@ -183,16 +183,23 @@ CREATE TABLE IF NOT EXISTS pengaturan_akses (
     pin_hash TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS pengaturan_aplikasi (
+    kunci TEXT PRIMARY KEY,
+    nilai TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 ```
 
-Saat `init_db()` dipanggil pertama kali, sistem otomatis membuat ketiga tabel tersebut, mengisi PIN bawaan awal (`Owner: 1234`, `Karyawan: 0000`) dalam bentuk hash PBKDF2, serta mengisi 3 data produk awal (`ATK01`, `ATK02`, `KRT01`) apabila tabel `barang` masih kosong. Seluruh koneksi ditutup secara deterministik lewat *context manager* `_buka_koneksi()` sehingga bebas kebocoran resource (`0` `ResourceWarning`), dan seluruh mutasi stok dibungkus transaksi `commit()`/`rollback()`.
+Saat `init_db()` dipanggil pertama kali, sistem otomatis membuat keempat tabel tersebut dalam mode WAL (`PRAGMA journal_mode = WAL`), mengisi PIN bawaan awal dalam bentuk hash PBKDF2, mengisi profil gudang bawaan (`nama_gudang` dan `nama_owner`), serta mengisi 3 data produk awal (`ATK01`, `ATK02`, `KRT01`) hanya apabila penanda `db_initialized` belum tercatat dan tabel `barang` masih kosong. Dengan penanda `db_initialized`, penghapusan seluruh produk oleh pengguna tidak memicu kembalinya data dummy saat aplikasi dibuka ulang. Seluruh koneksi ditutup secara deterministik lewat *context manager* `_buka_koneksi()` sehingga bebas kebocoran resource (`0` `ResourceWarning`), seluruh mutasi stok dibungkus transaksi `commit()`/`rollback()`, dan Owner dapat mencadangkan maupun memulihkan basis data via SQLite Online Backup API.
 
 ### 2.3 Arsitektur Modular dan Desain Antarmuka Desktop Tkinter
-Titik masuk aplikasi desktop berada di `main.py`, yang memanggil kelas `StokkuApp` di `app/ui/main_window.py`. Arsitektur antarmuka dibagi menjadi empat komponen:
-1. **`app/ui/login_dialog.py`:** Memuat `LoginDialog` (pilihan peran `OWNER`/`KARYAWAN`, input PIN bertopeng `•`, shortcut `Enter` dan `Escape`, serta petunjuk PIN bawaan yang otomatis hilang setelah PIN diubah) dan `UbahPinDialog` khusus `Owner`.
-2. **`app/ui/table_view.py`:** Memuat `StokTableView` (kolom adaptif 9 kolom untuk `Owner` dan 8 kolom tanpa `harga_beli` untuk `Karyawan`, serta sorotan baris merah untuk status `[KRITIS]`) dan `RiwayatTableView` (tanda `+`/`-`, kolom `Pelaku`, serta warna pembeda `MASUK`/`KELUAR`).
-3. **`app/ui/dialogs.py`:** Memuat `BarangFormDialog` (mode Tambah dan Ubah) serta `MutasiDialog` (Barang Masuk dan Barang Keluar dengan peringatan `Anti-Stok Minus` jika kuantitas melebihi stok fisik).
-4. **`app/ui/main_window.py`:** Menyajikan header dengan badge peran aktif dan tombol **Ganti Akun**, 4 kartu ringkasan di bagian atas, pencarian langsung, label *empty state* saat data kosong, serta 3 tab `ttk.Notebook` (Daftar Stok, Riwayat Mutasi dengan tombol filter aktif, dan Laporan & Ekspor Pandas yang otomatis disembunyikan untuk `Karyawan`).
+Titik masuk aplikasi desktop berada di `main.py`, yang memanggil kelas `StokkuApp` di `app/ui/main_window.py`. Arsitektur antarmuka mengacu pada spesifikasi `DESIGN.md` (Dual-Theme Light & Dark WCAG AA) dan dibagi menjadi lima komponen:
+1. **`app/ui/theme.py`:** Mendefinisikan token warna Light & Dark Mode terverifikasi WCAG AA, styling `ttk`, serta pemuat ikon logo Stokku.
+2. **`app/ui/login_dialog.py`:** Memuat `LoginDialog` (pilihan peran `OWNER`/`KARYAWAN`, input PIN bertopeng `•` tanpa menampilkan petunjuk PIN bawaan, `invalidcommand` real-time, serta *shortcut* `Enter` dan `Escape`) dan `UbahPinDialog` khusus `Owner` dengan pesan error inline.
+3. **`app/ui/table_view.py`:** Memuat `StokTableView` (kolom adaptif 9 kolom untuk `Owner` dan 8 kolom tanpa `harga_beli` untuk `Karyawan`, serta sorotan baris merah untuk status `[KRITIS]`) dan `RiwayatTableView` (tanda `+`/`-`, kolom `Pelaku`, serta warna pembeda `MASUK`/`KELUAR`).
+4. **`app/ui/dialogs.py`:** Memuat `BarangFormDialog` (mode Tambah dan Ubah dengan dropdown `ttk.Combobox`, pemisah ribuan otomatis, konfirmasi peringatan saat harga jual lebih rendah dari harga beli), `MutasiDialog` (Barang Masuk dan Barang Keluar dengan peringatan real-time `Anti-Stok Minus`), serta `ProfilGudangDialog` untuk mengubah nama gudang dan nama pemilik; seluruhnya dilengkapi pesan error validasi inline serta pemindahan fokus otomatis.
+5. **`app/ui/main_window.py`:** Menyajikan sidebar navigasi 1-klik (`Stok Barang`, `Riwayat Mutasi`, `Laporan & Backup` khusus Owner), tombol pindah tema Terang/Gelap, tombol **Profil Gudang**, **Ubah PIN**, **Ganti Akun**, 4 kartu ringkasan di bagian atas, pencarian langsung, dan *empty state* saat data kosong.
 
 ![Tampilan Antarmuka Owner Stokku Desktop](../assets/gui_owner.png)
 
@@ -225,32 +232,32 @@ Pada Fase 1 (`progress_p7/laporan_pandas.py`) dan Fase 2 (`app/reports/pandas_re
 1. **DataFrame Master Barang (12 Kolom):** Menghitung kolom turunan `Nilai Modal`, `Estimasi Omzet`, `Potensi Laba`, dan `Status`.
 2. **Rekapitulasi per Kategori (`groupby`):** Mengagregasi jumlah SKU (`count`), total unit (`sum`), total modal (`sum`), dan rata-rata harga beli (`mean`).
 3. **Statistik Deskriptif:** Menghitung total modal, estimasi omzet, potensi laba, jumlah produk kritis, serta melacak produk dengan stok terbanyak (`idxmax`) dan tersedikit (`idxmin`).
-4. **Ekspor CSV Aman:** Mengekspor tabel barang maupun riwayat mutasi (termasuk kolom `Pelaku`) ke berkas CSV UTF-8 BOM. Sebelum ditulis ke CSV, setiap sel teks disanitasi (`_sanitasi_sel_csv`) dengan awalan tanda kutip tunggal `'` jika diawali `=`, `+`, `-`, `@`, tab, atau carriage return untuk mencegah *CSV formula injection* di aplikasi spreadsheet.
+4. **Ekspor CSV Aman dengan Metadata Gudang:** Mengekspor tabel barang maupun riwayat mutasi (termasuk kolom `Pelaku`) ke berkas CSV UTF-8 BOM yang diawali baris metadata `Nama Gudang`, `Pemilik (Owner)`, dan `Tanggal Ekspor`. Sebelum ditulis ke CSV, setiap sel teks dan metadata disanitasi (`_sanitasi_sel_csv`) dengan awalan tanda kutip tunggal `'` jika diawali `=`, `+`, `-`, `@`, tab, atau carriage return untuk mencegah *CSV formula injection* di aplikasi spreadsheet.
 
-### 2.6 Hasil Pengujian Sistem Menyeluruh (35 Kasus Uji)
-Pengujian sistem dijalankan secara otomatis pada dua lapisan (Fase 1 CLI dan Fase 2 Desktop/SQLite/Pandas) dengan hasil **35 dari 35 pengujian lulus (100%)** dan **0 `ResourceWarning`**:
+### 2.6 Hasil Pengujian Sistem Menyeluruh (43 Kasus Uji)
+Pengujian sistem dijalankan secara otomatis pada dua lapisan (Fase 1 CLI dan Fase 2 Desktop/SQLite/Pandas) dengan hasil **43 dari 43 pengujian lulus (100%)** dan **0 `ResourceWarning`**:
 
 | Suite Pengujian | Berkas Pengujian | Jumlah | Hasil | Cakupan Utama |
 | :--- | :--- | :---: | :---: | :--- |
 | Skenario CLI (Fase 1) | `progress_p7/test_skenario.py` | 7 | **7 lulus** | TC-01 s.d. TC-07 (saldo awal, kode duplikat, masuk/keluar, anti-minus, kritis, modal) |
 | Unit Test Tampilan CLI | `tests/test_display_cli.py` | 9 | **9 lulus** | Format Rupiah, status stok, banner, tabel barang kosong/berisi, tabel riwayat |
 | Unit Test Pandas CLI | `tests/test_laporan_pandas.py` | 6 | **6 lulus** | DataFrame barang/mutasi, filter jenis, rekap kategori, statistik deskriptif |
-| Unit Test Backend & PIN (Fase 2) | `tests/test_suite.py` | 7 | **7 lulus** | Skema 3 tabel SQLite, validasi `try-except`, PBKDF2 & rate limit PIN, isolasi peran, CRUD, anti-minus, akurasi modal |
-| Unit Test Pandas Reporter (Fase 2) | `tests/test_pandas_reporter.py` | 6 | **6 lulus** | DataFrame 12 & 9 kolom, rekap `groupby`, ekspor CSV, blokir Karyawan, sanitasi formula CSV |
-| **Total Keseluruhan** | | **35** | **35 lulus** | **Seluruh kasus uji lulus tanpa error dan tanpa kebocoran koneksi** |
+| Unit Test Backend & PIN (Fase 2) | `tests/test_suite.py` | 14 | **14 lulus** | Skema 4 tabel SQLite, backup/restore, logger, PBKDF2 & rate limit PIN, `db_initialized`, profil gudang, validasi angka & teks ketat |
+| Unit Test Pandas Reporter (Fase 2) | `tests/test_pandas_reporter.py` | 7 | **7 lulus** | DataFrame 12 & 9 kolom, rekap `groupby`, ekspor CSV + metadata gudang, blokir Karyawan, sanitasi formula CSV |
+| **Total Keseluruhan** | | **43** | **43 lulus** | **Seluruh kasus uji lulus tanpa error dan tanpa kebocoran koneksi** |
 
 ---
 
 ## BAB III: PENUTUP
 
 ### 3.1 Kesimpulan
-1. Aplikasi **Stokku Desktop** berhasil dibangun secara bertahap mengikuti silabus Dasar Pemrograman UBSI dari Pertemuan 1 hingga Pertemuan 16, mulai dari purwarupa CLI in-memory (Fase 1) hingga aplikasi desktop GUI Tkinter dengan basis data SQLite3 permanen (Fase 2).
+1. Aplikasi **Stokku Desktop** berhasil dibangun secara bertahap mengikuti silabus Dasar Pemrograman UBSI dari Pertemuan 1 hingga Pertemuan 16, mulai dari purwarupa CLI in-memory (Fase 1) hingga aplikasi desktop GUI Tkinter Dual-Theme (Light & Dark WCAG AA) dengan basis data SQLite3 WAL permanen (Fase 2).
 2. Aturan bisnis inti berjalan konsisten pada kedua fase: kode barang unik alfanumerik, penolakan mutasi keluar melebihi sisa stok fisik (*anti-stok minus*), deteksi otomatis status `[KRITIS]`, serta perhitungan total nilai modal gudang.
-3. Penambahan sistem kontrol akses dua peran (**Owner** dan **Karyawan**) berbasis PIN (`PBKDF2-HMAC-SHA256` dengan batas 5 kali percobaan) melindungi data modal dan master barang tanpa menghambat operasional gudang harian.
-4. Seluruh 35 kasus uji otomatis (7 skenario Fase 1 dan 28 unit test Fase 1 & 2) lulus 100% tanpa galat dan tanpa `ResourceWarning`, serta dilengkapi poster proyek ukuran A4 siap cetak.
+3. Penambahan sistem kontrol akses dua peran (**Owner** dan **Karyawan**) berbasis PIN (`PBKDF2-HMAC-SHA256` dengan batas 5 kali percobaan), profil gudang yang sinkron hingga ke ekspor CSV, serta validasi input inline melindungi integritas data tanpa menghambat operasional gudang harian.
+4. Seluruh 43 kasus uji otomatis (7 skenario Fase 1 dan 36 unit test Fase 1 & 2) lulus 100% tanpa galat dan tanpa `ResourceWarning`, serta dilengkapi poster proyek ukuran A4 siap cetak dengan QR Code repositori GitHub.
 
 ### 3.2 Saran Pengembangan
-1. Menambahkan fitur pencadangan (*backup*) dan pemulihan berkas `stok_gudang.db` secara berkala langsung dari menu pengaturan Owner.
+1. Menambahkan sinkronisasi cadangan otomatis ke penyimpanan *cloud* opsional bagi UMKM yang mengoperasikan lebih dari satu cabang toko.
 2. Menambahkan dukungan ekspor laporan langsung ke format Excel (`.xlsx`) atau PDF terformat bagi UMKM yang membutuhkan arsip cetak bulanan.
 3. Mengintegrasikan dukungan pembaca *barcode scanner* USB (yang bekerja sebagai input keyboard) pada kolom pencarian kode barang untuk mempercepat transaksi di gudang.
 
@@ -311,7 +318,7 @@ def _sanitasi_sel_csv(nilai: Any) -> Any:
 ```text
 $ python3 -W error::ResourceWarning -m unittest discover -s tests -q
 ----------------------------------------------------------------------
-Ran 28 tests in 5.969s
+Ran 36 tests in 9.451s
 
 OK
 
