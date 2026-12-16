@@ -18,6 +18,10 @@ def pusatkan_jendela(win: tk.Misc, lebar: int, tinggi: int) -> None:
     win.geometry(f"{lebar}x{tinggi}+{x}+{y}")
 
 
+def _hanya_pin_angka(nilai_baru: str) -> bool:
+    return len(nilai_baru) <= 6 and (nilai_baru == "" or nilai_baru.isdigit())
+
+
 class LoginDialog(tk.Toplevel):
     """Dialog pemilihan peran dan verifikasi PIN sebelum masuk ke aplikasi."""
 
@@ -125,8 +129,14 @@ class LoginDialog(tk.Toplevel):
             fg=t["ink"],
         ).pack(anchor="w", pady=(8, 4))
 
+        vcmd_pin = (self.register(_hanya_pin_angka), "%P")
         self.entry_pin = ttk.Entry(
-            body, textvariable=self.var_pin, show="•", font=("DejaVu Sans Mono", 12)
+            body,
+            textvariable=self.var_pin,
+            show="•",
+            font=("DejaVu Sans Mono", 12),
+            validate="key",
+            validatecommand=vcmd_pin,
         )
         self.entry_pin.pack(fill="x", ipady=4)
 
@@ -230,6 +240,7 @@ class UbahPinDialog(tk.Toplevel):
             frame_target, text="Owner", value=ROLE_OWNER, variable=self.var_target
         ).pack(side="left")
 
+        vcmd_pin = (self.register(_hanya_pin_angka), "%P")
         for label_teks, var in (
             ("PIN Owner Saat Ini:", self.var_pin_owner),
             ("PIN Baru (4-6 digit angka):", self.var_pin_baru),
@@ -243,7 +254,12 @@ class UbahPinDialog(tk.Toplevel):
                 fg=t["ink"],
             ).pack(anchor="w", pady=(6, 2))
             ttk.Entry(
-                body, textvariable=var, show="•", font=("DejaVu Sans Mono", 11)
+                body,
+                textvariable=var,
+                show="•",
+                font=("DejaVu Sans Mono", 11),
+                validate="key",
+                validatecommand=vcmd_pin,
             ).pack(fill="x", ipady=3)
 
         aksi = tk.Frame(body, bg=t["canvas"], pady=14)

@@ -139,6 +139,25 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
     )
 
     style.configure(
+        "TCombobox",
+        fieldbackground=tema["surface"],
+        background=tema["btn_bg"],
+        foreground=tema["ink"],
+        arrowcolor=tema["ink"],
+        bordercolor=tema["border"],
+        padding=4,
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", tema["surface"])],
+        foreground=[("readonly", tema["ink"])],
+    )
+    root.option_add("*TCombobox*Listbox.background", tema["surface"])
+    root.option_add("*TCombobox*Listbox.foreground", tema["ink"])
+    root.option_add("*TCombobox*Listbox.selectBackground", tema["select_bg"])
+    root.option_add("*TCombobox*Listbox.selectForeground", tema["select_fg"])
+
+    style.configure(
         "TButton",
         background=tema["btn_bg"],
         foreground=tema["btn_fg"],
