@@ -65,49 +65,49 @@ Untuk mencegah konflik perubahan berkas pada git:
 ---
 
 ## Fase 2: Rencana Menuju Evaluasi UAS (P09-P16)
-> **Status: seluruh item Fase 2 belum dikerjakan.** Direktori `app/` dan berkas `main.py` belum ada di repositori, sehingga semua kotak centang di bawah masih kosong.
+> **Status: Bagian 4 s.d. 7 (kode aplikasi desktop, SQLite3, Role/PIN, Pandas CSV) dan Poster A4 (`TASK-2.12b`) sudah selesai dan terverifikasi.**
 >
-> Catatan: TASK-2.11 dan TASK-2.12 adalah target versi UAS (final). Versi UTS-nya sudah selesai lebih awal melalui TASK-1.9, yaitu `docs/makalah/MAKALAH_STOKKU_DESKTOP.md` dan `docs/presentasi/STOKKU_DESKTOP_PROGRES_P7.pptx`.
+> Sisa pekerjaan menuju UAS: `TASK-2.11` (Makalah Final UBSI), `TASK-2.12` (Slide Presentasi Final UAS), dan `TASK-2.13` (Demonstrasi Akhir).
 
 ### Bagian 4: Modularisasi Fungsi dan Penanganan Eksepsi (P09, P10)
-- [ ] TASK-2.1 (P09 - Fungsi Modular):
+- [x] TASK-2.1 (P09 - Fungsi Modular):
   - Memecah blok kode menjadi fungsi mandiri dengan kata kunci `def`.
   - Menerapkan parameter posisional, kata kunci, dan nilai bawaan (`min_stok=5`).
   - Mengembalikan nilai status dan hasil perhitungan melalui `return`.
   - Membatasi variabel lokal agar tidak bergantung pada variabel global. (PIC: YUKEN)
-- [ ] TASK-2.2 (P10 - Penanganan Eksepsi):
+- [x] TASK-2.2 (P10 - Penanganan Eksepsi):
   - Memasang blok pelindung `try...except ValueError` pada pembacaan input angka dari pengguna.
   - Membuat pesan kesalahan kustom menggunakan kata kunci `raise`.
   - Menangani potensi benturan data unik pada basis data melalui `sqlite3.IntegrityError`. (PIC: YUKEN)
 
 ### Bagian 5: Penyimpanan Data Permanen SQLite (P10)
-- [ ] TASK-2.3: Pembuatan modul koneksi basis data `app/database/db_manager.py`.
-- [ ] TASK-2.4: Pembuatan fungsi `init_db()` untuk membuat tabel `barang`, `riwayat_transaksi` (termasuk kolom `pelaku`), dan `pengaturan_akses` (beserta inisialisasi hash PIN bawaan `OWNER` dan `KARYAWAN`) secara otomatis jika berkas `stok_gudang.db` belum tersedia.
-- [ ] TASK-2.5: Pembuatan fungsi query SQL aman menggunakan parameter pengganti:
+- [x] TASK-2.3: Pembuatan modul koneksi basis data `app/database/db_manager.py`.
+- [x] TASK-2.4: Pembuatan fungsi `init_db()` untuk membuat tabel `barang`, `riwayat_transaksi` (termasuk kolom `pelaku`), dan `pengaturan_akses` (beserta inisialisasi hash PIN bawaan `OWNER` dan `KARYAWAN`) secara otomatis jika berkas `stok_gudang.db` belum tersedia.
+- [x] TASK-2.5: Pembuatan fungsi query SQL aman menggunakan parameter pengganti:
   - `get_semua_barang()`
   - `tambah_barang(data)`
   - `update_barang(id, data)`
   - `hapus_barang(id)`
   - `catat_mutasi(barang_id, jenis, kuantitas, pelaku, keterangan)` dengan transaksi database (`commit` dan `rollback`).
   - `get_riwayat_mutasi(filter_jenis)` (PIC: YUKEN)
-- [ ] TASK-2.5b: Pembuatan modul `app/services/auth_service.py` untuk verifikasi PIN berbasis `hashlib`, pengecekan izin fitur per role (`Owner` vs `Karyawan`), dan pembaruan PIN oleh `Owner`. (PIC: YUKEN)
+- [x] TASK-2.5b: Pembuatan modul `app/services/auth_service.py` untuk verifikasi PIN berbasis `hashlib`, pengecekan izin fitur per role (`Owner` vs `Karyawan`), dan pembaruan PIN oleh `Owner`. (PIC: YUKEN)
 
 ### Bagian 6: Antarmuka Desktop Tkinter (P11, P12)
-- [ ] TASK-2.6: Pembuatan modul jendela antarmuka pada folder `app/ui/`.
-- [ ] TASK-2.6b: Pembuatan `app/ui/login_dialog.py` (pilih peran `Owner`/`Karyawan`, input PIN bertopeng `••••`, tombol **Ganti Akun / Kunci**) serta pembatasan tampilan UI untuk `Karyawan` (menyembunyikan harga beli, kartu nilai modal, tombol Tambah/Ubah/Hapus barang, dan tab laporan Pandas). (PIC: MAHARDIKA dan YUKEN)
-- [ ] TASK-2.7: Perancangan jendela utama Tkinter:
+- [x] TASK-2.6: Pembuatan modul jendela antarmuka pada folder `app/ui/`.
+- [x] TASK-2.6b: Pembuatan `app/ui/login_dialog.py` (pilih peran `Owner`/`Karyawan`, input PIN bertopeng `••••`, tombol **Ganti Akun / Kunci**) serta pembatasan tampilan UI untuk `Karyawan` (menyembunyikan harga beli, kartu nilai modal, tombol Tambah/Ubah/Hapus barang, dan tab laporan Pandas). (PIC: MAHARDIKA dan YUKEN)
+- [x] TASK-2.7: Perancangan jendela utama Tkinter:
   - Panel ringkasan data (total jenis barang, total unit, total estimasi modal, barang kritis).
   - Kolom pencarian langsung berdasarkan nama atau kode barang.
   - Komponen tabel `ttk.Treeview` disertai bilah penggulung vertikal.
   - Pengaturan warna baris untuk membedakan barang dengan stok kritis secara otomatis. (PIC: MAHARDIKA)
-- [ ] TASK-2.8: Pembuatan dialog form input data:
+- [x] TASK-2.8: Pembuatan dialog form input data:
   - Form dialog penambahan dan perubahan data barang.
   - Form dialog pencatatan barang masuk (restock).
   - Form dialog pencatatan barang keluar dengan peringatan stok tidak mencukupi. (PIC: MAHARDIKA)
-- [ ] TASK-2.9: Pembuatan tab tampilan riwayat transaksi mutasi disertai tombol penyaring (`SEMUA`, `MASUK`, `KELUAR`). (PIC: MAHARDIKA dan YUKEN)
+- [x] TASK-2.9: Pembuatan tab tampilan riwayat transaksi mutasi disertai tombol penyaring (`SEMUA`, `MASUK`, `KELUAR`). (PIC: MAHARDIKA dan YUKEN)
 
 ### Bagian 7: Titik Masuk Program Utama
-- [ ] TASK-2.10: Pembuatan berkas `main.py` di direktori utama proyek sebagai titik masuk eksekusi antarmuka desktop. (PIC: YUKEN)
+- [x] TASK-2.10: Pembuatan berkas `main.py` di direktori utama proyek sebagai titik masuk eksekusi antarmuka desktop. (PIC: YUKEN)
 
 ### Bagian 8: Makalah Akademik, Slide Presentasi, Poster, dan Demonstrasi (P13-P16)
 - [ ] TASK-2.11 (Makalah Resmi UBSI):
@@ -126,7 +126,7 @@ Untuk mencegah konflik perubahan berkas pada git:
     - Slide 4: Pembuktian Penerapan Silabus Materi P1-P10.
     - Slide 5: Tangkapan Layar Program Berjalan.
     - Slide 6: Kesimpulan. (PIC: MAHARDIKA)
-- [ ] TASK-2.12b (Poster Proyek A4):
+- [x] TASK-2.12b (Poster Proyek A4):
   - Penyusunan poster proyek ukuran **A4 Portrait siap cetak (PDF 300 DPI + PNG)** di folder `docs/poster/` yang memuat:
     - Logo resmi UBSI, kelas (`15.1C.30`), dan nama dosen pengampu (`Ali Mustopa, M.Kom`).
     - Judul & ringkasan proyek Stokku Desktop, masalah UMKM, dan fitur unggulan (Role & PIN Owner/Karyawan, Anti-Stok Minus, Peringatan `[KRITIS]`, Laporan Pandas).
