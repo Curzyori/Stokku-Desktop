@@ -33,8 +33,6 @@ class LoginDialog(tk.Toplevel):
         self.title("Masuk Akun - Stokku Desktop")
         self.resizable(False, False)
         self.configure(bg="#F1F5F9")
-        self.transient(parent)
-        self.grab_set()
 
         self.var_role = tk.StringVar(value=role_awal)
         self.var_pin = tk.StringVar()
@@ -43,9 +41,21 @@ class LoginDialog(tk.Toplevel):
         self._bangun_ui()
         pusatkan_jendela(self, 380, 310)
 
+        if parent.winfo_viewable():
+            self.transient(parent)
+
+        self.deiconify()
+        self.lift()
+        self.update_idletasks()
+        try:
+            self.grab_set()
+        except tk.TclError:
+            pass
+
         self.protocol("WM_DELETE_WINDOW", self._batal)
         self.bind("<Return>", lambda _e: self._proses_login())
         self.bind("<Escape>", lambda _e: self._batal())
+        self.focus_force()
         self.entry_pin.focus_set()
 
     def _bangun_ui(self) -> None:
