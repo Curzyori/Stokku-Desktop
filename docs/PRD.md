@@ -70,7 +70,7 @@ Fitur-fitur berikut tidak dimasukkan ke dalam ruang lingkup aplikasi demi menjag
 
 ### Modul 1: Ringkasan Informasi dan Penanda Visual
 - **Fase 1 (CLI, sudah berjalan):** Penanda visual status `[KRITIS]` bila stok kurang dari atau sama dengan batas minimum, dan `[AMAN]` bila stok melebihi batas minimum. Penanda ini tampil pada kolom Status di tabel Menu 1.
-- **Fase 2 (GUI, belum dibuat):** Kartu ringkasan berisi total jenis barang (SKU), total kuantitas unit, estimasi nilai modal belanja (Rupiah), dan jumlah produk berstatus kritis. Fungsi `tampilkan_ringkasan()` sudah tersedia di `display_cli.py` namun belum dipanggil oleh Menu 1.
+- **Fase 2 (GUI, belum dibuat):** Kartu ringkasan berisi total jenis barang (SKU), total kuantitas unit, estimasi nilai modal belanja (Rupiah), dan jumlah produk berstatus kritis. Fungsi `tampilkan_ringkasan()` sudah tersedia di `display_cli.py` namun belum dipanggil oleh Menu 1. Kartu **Total Estimasi Nilai Modal (Rp)** hanya tampil untuk peran `Owner`, sedangkan `Karyawan` hanya melihat Total SKU, Total Unit, dan Jumlah Barang Kritis.
 
 ### Modul 2: Pengelolaan Data Barang (Master Inventory)
 - **Fase 1 (CLI, sudah berjalan):**
@@ -81,6 +81,7 @@ Fitur-fitur berikut tidak dimasukkan ke dalam ruang lingkup aplikasi demi menjag
   - Ubah Barang: Memperbarui data nama, kategori, satuan, harga beli, harga jual, dan batas minimum stok.
   - Hapus Barang: Menghapus data barang terpilih dengan dialog konfirmasi.
   - Pencarian langsung: Menyaring baris tabel `ttk.Treeview` berdasarkan kata kunci nama atau kode produk.
+  - Pembatasan peran: Kolom **Harga Beli** serta aksi **Tambah, Ubah, dan Hapus Barang** hanya tersedia untuk `Owner`; `Karyawan` hanya dapat melihat stok, status, dan harga jual.
 
 ### Modul 3: Transaksi Mutasi Barang Masuk (Restock)
 - **Fase 1 (CLI, sudah berjalan):** Memilih barang terdaftar berdasarkan kode, memasukkan kuantitas masuk (bilangan bulat minimal 1), dan mengisi keterangan sumber barang (default "Pasokan Pemasok"). Sistem menambah `stok += jumlah` dan mencatat tuple mutasi `MASUK` berisi stok sebelum dan sesudah.
@@ -92,7 +93,7 @@ Fitur-fitur berikut tidak dimasukkan ke dalam ruang lingkup aplikasi demi menjag
 - **Fase 1 (CLI, sudah berjalan):**
   - Menu 5 menampilkan **seluruh** riwayat mutasi secara kronologis naik (entri terlama di posisi paling atas, transaksi terbaru di paling bawah), memuat nomor, tanggal dan waktu, kode, nama barang, jenis, kuantitas bertanda (`+` untuk MASUK, `-` untuk KELUAR), stok sebelum, stok sesudah, dan keterangan.
   - Penyaringan per jenis mutasi tersedia di dalam Menu 6, sub-menu 4 (semua), 5 (MASUK saja), dan 6 (KELUAR saja).
-- **Fase 2 (GUI, belum dibuat):** Tombol penyaring `SEMUA` / `MASUK` / `KELUAR` langsung pada tab riwayat.
+- **Fase 2 (GUI, belum dibuat):** Tombol penyaring `SEMUA` / `MASUK` / `KELUAR` langsung pada tab riwayat, dan setiap baris riwayat transaksi turut mencatat kolom `pelaku` (`OWNER` atau `KARYAWAN`) untuk jejak audit.
 
 ### Modul 6: Analisis Data Tabular dengan Pandas
 - **Fase 1 (CLI, sudah berjalan, wajib pustaka `pandas`):**
@@ -101,10 +102,18 @@ Fitur-fitur berikut tidak dimasukkan ke dalam ruang lingkup aplikasi demi menjag
   - Sub-menu 3: Ringkasan statistik deskriptif memakai `sum`, `idxmax`, dan `idxmin`.
   - Sub-menu 4, 5, 6: Riwayat mutasi lengkap, filter MASUK, dan filter KELUAR.
   - Bila `pandas` belum terpasang, Menu 6 menampilkan instruksi `pip install pandas` dan kembali ke menu utama tanpa crash.
+- **Fase 2 (GUI, belum dibuat):** Tab analisis dan ekspor laporan Pandas hanya dapat diakses oleh peran `Owner`.
 
 ### Modul 7: Skrip Uji Otomatis (Menu 7)
 - **Fase 1 (CLI, sudah berjalan):** Menjalankan TC-01 s.d. TC-07 tanpa input manual dan mencetak status lulus per kasus beserta persentase akhir.
 - **Perhatian:** Fungsi ini memanggil `reset_data()` di awal eksekusi, sehingga seluruh data yang sudah diinput pengguna dikembalikan ke 3 produk bawaan. Perilaku ini disengaja agar hasil pengujian deterministik.
+
+### Modul 8: Kontrol Akses Peran (Role) dan PIN (Fase 2, belum dibuat)
+- **Dua peran tetap:**
+  - **Owner:** Akses penuh seluruh fitur, meliputi master barang (Tambah, Ubah, Hapus), kolom harga beli, kartu estimasi nilai modal, tab analisis & ekspor Pandas, riwayat mutasi beserta kolom pelaku, serta pengelolaan/ubah PIN.
+  - **Karyawan:** Fokus operasional gudang, meliputi melihat daftar stok dan harga jual (tanpa harga beli dan tanpa kartu nilai modal), mencatat transaksi barang masuk dan barang keluar dengan proteksi anti-stok minus, serta melihat riwayat mutasi secara *read-only*.
+- **Autentikasi luring berbasis PIN:** Saat aplikasi dibuka dan melalui tombol **Ganti Akun / Kunci** di antarmuka utama, pengguna memilih peran (`Owner` atau `Karyawan`) lalu memasukkan PIN 4–6 digit dengan input bertopeng (`••••`) tanpa perlu menutup aplikasi.
+- **Penyimpanan PIN:** PIN disimpan dalam bentuk hash menggunakan pustaka standar Python `hashlib` (tanpa dependensi eksternal) di tabel SQLite `pengaturan_akses`. Saat inisialisasi database pertama kali, sistem mengisi PIN bawaan awal untuk `OWNER` dan `KARYAWAN`, yang selanjutnya dapat diubah oleh `Owner`.
 
 ---
 
@@ -139,9 +148,18 @@ Aplikasi menyimpan data pada berkas SQLite lokal bernama `stok_gudang.db`.
 | harga_beli (INTEGER)           |         | jumlah (INTEGER)                |
 | harga_jual (INTEGER)           |         | stok_sebelum (INTEGER)          |
 | stok (INTEGER)                 |         | stok_sesudah (INTEGER)          |
-| min_stok (INTEGER)             |         | keterangan (TEXT)               |
-| updated_at (TEXT)              |         | tanggal (TEXT)                  |
-+--------------------------------+         +---------------------------------+
+| min_stok (INTEGER)             |         | pelaku (TEXT)                   |
+| updated_at (TEXT)              |         | keterangan (TEXT)               |
++--------------------------------+         | tanggal (TEXT)                  |
+                                           +---------------------------------+
+
++--------------------------------+
+|       pengaturan_akses         |
++--------------------------------+
+| role (PK, TEXT)                |
+| pin_hash (TEXT)                |
+| updated_at (TEXT)              |
++--------------------------------+
 ```
 
 ### Skema DDL Tabel
@@ -168,9 +186,16 @@ CREATE TABLE IF NOT EXISTS riwayat_transaksi (
     jumlah INTEGER NOT NULL CHECK(jumlah > 0),
     stok_sebelum INTEGER NOT NULL,
     stok_sesudah INTEGER NOT NULL,
+    pelaku TEXT NOT NULL CHECK(pelaku IN ('OWNER', 'KARYAWAN')),
     keterangan TEXT,
     tanggal TEXT NOT NULL,
     FOREIGN KEY (barang_id) REFERENCES barang (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pengaturan_akses (
+    role TEXT PRIMARY KEY CHECK(role IN ('OWNER', 'KARYAWAN')),
+    pin_hash TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 );
 ```
 
@@ -219,18 +244,21 @@ Stokku-Desktop/
 │   │   └── db_manager.py                  # [YUKEN] Koneksi dan query SQLite3
 │   ├── services/
 │   │   ├── stok_service.py                # [YUKEN] Logika transaksi dan perhitungan aset
-│   │   └── validator.py                   # [YUKEN] Pemeriksaan input dan proteksi try-except
+│   │   ├── validator.py                   # [YUKEN] Pemeriksaan input dan proteksi try-except
+│   │   └── auth_service.py                # [YUKEN] Verifikasi hash PIN dan kontrol hak akses Owner/Karyawan
 │   ├── ui/
 │   │   ├── main_window.py                 # [MAHARDIKA] Jendela utama Tkinter dan kartu ringkasan
 │   │   ├── table_view.py                  # [MAHARDIKA] Komponen ttk.Treeview dan pewarnaan baris
-│   │   └── dialogs.py                     # [MAHARDIKA] Form dialog tambah, ubah, dan mutasi
+│   │   ├── dialogs.py                     # [MAHARDIKA] Form dialog tambah, ubah, dan mutasi
+│   │   └── login_dialog.py                # [MAHARDIKA] Dialog pilih peran, input PIN, dan ganti akun
 │   └── reports/
 │       └── pandas_reporter.py             # [RENKYNA] Modul ekspor dan ringkasan data tabular
 ├── tests/
 │   └── test_suite.py                      # [YUKEN] Pengujian menyeluruh sistem
 ├── docs/
 │   ├── makalah/                           # [RENKYNA] Berkas naskah makalah format resmi UBSI
-│   └── presentasi/                        # [YUKEN] Deck presentasi final (.pptx dan .pdf)
+│   ├── presentasi/                        # [YUKEN] Deck presentasi final (.pptx dan .pdf)
+│   └── poster/                            # [MAHARDIKA] Poster proyek ukuran A4 siap cetak (.pdf dan .png)
 ├── main.py                                # [YUKEN] Titik masuk eksekusi antarmuka desktop
 ├── stok_gudang.db                         # Berkas basis data SQLite
 └── README.md                              # Panduan penggunaan proyek
@@ -305,10 +333,10 @@ Protokol `try...except ValueError` baru akan diterapkan pada pembacaan nilai dar
 - Fokus: Pengembangan antarmuka desktop menggunakan Tkinter dan penyimpanan data permanen dengan basis data SQLite.
 - Rincian Tahapan:
   1. Fungsi Modular (P09): Pengelompokan logika ke dalam fungsi independen, pembatasan variabel lokal, dan penggunaan nilai kembalian `return`.
-  2. Multi-Modul dan Eksepsi (P10): Pemisahan berkas modul (`db_manager.py`, `stok_service.py`, `validator.py`), pemanfaatan modul standar (`sqlite3`, `datetime`), serta penanganan eksepsi bertingkat `try...except`.
-  3. Basis Data SQLite Permanen (P10): Penyimpanan berkas `stok_gudang.db` dengan mekanisme transaksi basis data (`commit` dan `rollback`).
-  4. Antarmuka Desktop Tkinter (P11-P12): Pembuatan antarmuka visual menggunakan `tkinter` dan `ttk.Treeview`, kartu ringkasan informasi, dan form dialog pop-up.
-  5. Penyusunan Makalah dan Slide (P13-P14): Penulisan naskah laporan sesuai format resmi UBSI dan perancangan slide presentasi.
+  2. Multi-Modul dan Eksepsi (P10): Pemisahan berkas modul (`db_manager.py`, `stok_service.py`, `validator.py`, `auth_service.py`), pemanfaatan modul standar (`sqlite3`, `datetime`, `hashlib`), serta penanganan eksepsi bertingkat `try...except`.
+  3. Basis Data SQLite Permanen (P10): Penyimpanan berkas `stok_gudang.db` dengan tabel `barang`, `riwayat_transaksi` (termasuk kolom `pelaku`), dan `pengaturan_akses` (hash PIN peran) beserta mekanisme transaksi basis data (`commit` dan `rollback`).
+  4. Antarmuka Desktop Tkinter & Kontrol Akses (P11-P12): Pembuatan antarmuka visual menggunakan `tkinter` dan `ttk.Treeview`, kartu ringkasan informasi, form dialog pop-up, serta dialog login/ganti akun PIN untuk peran `Owner` dan `Karyawan` dengan pembatasan tampilan sesuai hak akses.
+  5. Penyusunan Makalah, Slide, dan Poster (P13-P14): Penulisan naskah laporan sesuai format resmi UBSI, perancangan slide presentasi, serta penyusunan **Poster Proyek ukuran A4 siap cetak** (PDF 300 DPI dan PNG) di `docs/poster/`.
   6. Uji Coba dan Demonstrasi (P15-P16): Pengujian menyeluruh bebas crash dan demonstrasi langsung di hadapan Dosen Pengampu.
 
 ---
@@ -317,8 +345,8 @@ Protokol `try...except ValueError` baru akan diterapkan pada pembacaan nilai dar
 
 | Nama Anggota | NIM | Akun GitHub | Peran | Rincian Tanggung Jawab |
 | :--- | :---: | :---: | :--- | :--- |
-| **YUKEN VELINO** | 15260767 | [@Curzyori](https://github.com/Curzyori) | Project Lead, Backend, Validasi, dan Pengujian | - Merancang struktur data, skema basis data SQLite, dan model data.<br>- Menulis logika mutasi barang masuk/keluar serta rumus akumulasi nilai modal.<br>- Menyusun fungsi validasi (kode unik, kuantitas positif, batas stok, dan tipe data).<br>- Mengembangkan dan mengeksekusi skrip pengujian otomatis (test_skenario.py dan test_suite.py). |
-| **MAHARDIKA ATHAILLAH** | 15260673 | [@dikah4300](https://github.com/dikah4300) | Tampilan Antarmuka dan Presentasi | - Merancang format tabel CLI (Fase 1) dan tata letak antarmuka Tkinter (Fase 2).<br>- Mengatur penataan kolom Treeview, kartu ringkasan, dan dialog form.<br>- Menyusun slide materi presentasi resmi untuk penilaian kelas. |
+| **YUKEN VELINO** | 15260767 | [@Curzyori](https://github.com/Curzyori) | Project Lead, Backend, Validasi, dan Pengujian | - Merancang struktur data, skema basis data SQLite (termasuk tabel `pengaturan_akses` dan kolom `pelaku`), dan model data.<br>- Menulis logika mutasi barang masuk/keluar, autentikasi PIN (`hashlib`), kontrol hak akses `Owner`/`Karyawan`, serta rumus akumulasi nilai modal.<br>- Menyusun fungsi validasi (kode unik, kuantitas positif, batas stok, dan tipe data).<br>- Mengembangkan dan mengeksekusi skrip pengujian otomatis (test_skenario.py dan test_suite.py). |
+| **MAHARDIKA ATHAILLAH** | 15260673 | [@dikah4300](https://github.com/dikah4300) | Tampilan Antarmuka, Poster, dan Presentasi | - Merancang format tabel CLI (Fase 1) dan tata letak antarmuka Tkinter (Fase 2).<br>- Mengatur penataan kolom Treeview, kartu ringkasan, dialog form, dialog pilih peran & input PIN, serta pembatasan tampilan UI per role.<br>- Menyusun **Poster Proyek ukuran A4** siap cetak dan slide materi presentasi resmi untuk penilaian kelas. |
 | **RENKYNA AFTANIA NASUTION** | 15260847 | [@renkynatania-dotcom](https://github.com/renkynatania-dotcom) | Modul Laporan dan Makalah Laporan | - Mengembangkan modul pelaporan dan rekapitulasi data menggunakan Pandas (P07).<br>- Menyaring data transaksi berdasarkan jenis mutasi.<br>- Menyusun naskah Makalah Laporan Resmi format UBSI (Bab I Pendahuluan, Bab II Pembahasan, Bab III Penutup, dan Daftar Pustaka) serta mendokumentasikan hasil pengujian sistem. |
 
 ---
