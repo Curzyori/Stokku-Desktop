@@ -39,7 +39,9 @@ class LoginDialog(tk.Toplevel):
         self.var_error = tk.StringVar()
 
         self._bangun_ui()
-        pusatkan_jendela(self, 380, 310)
+        self.update_idletasks()
+        tinggi_login = max(360, self.winfo_reqheight() + 16)
+        pusatkan_jendela(self, 390, tinggi_login)
 
         if parent.winfo_viewable():
             self.transient(parent)
@@ -183,7 +185,9 @@ class UbahPinDialog(tk.Toplevel):
         self.var_konfirmasi = tk.StringVar()
 
         self._bangun_ui()
-        pusatkan_jendela(self, 380, 330)
+        self.update_idletasks()
+        tinggi_ubah = max(360, self.winfo_reqheight() + 16)
+        pusatkan_jendela(self, 390, tinggi_ubah)
         self.bind("<Return>", lambda _e: self._simpan())
         self.bind("<Escape>", lambda _e: self.destroy())
 

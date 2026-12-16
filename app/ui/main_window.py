@@ -106,9 +106,10 @@ class StokkuApp:
         )
         self.btn_ubah_pin.pack(side="left", padx=(0, 8))
 
-        ttk.Button(kanan, text="Ganti Akun", command=self._ganti_akun).pack(
-            side="left"
+        self.btn_ganti_akun = ttk.Button(
+            kanan, text="Ganti Akun", command=self._ganti_akun
         )
+        self.btn_ganti_akun.pack(side="left")
 
     def _bangun_kartu_ringkasan(self) -> None:
         wadah = tk.Frame(self.root, bg="#F1F5F9", padx=20, pady=12)
@@ -312,7 +313,10 @@ class StokkuApp:
         if is_owner:
             self.var_badge_role.set("PERAN: OWNER (AKSES PENUH)")
             self.lbl_badge_role.configure(bg="#0F766E")
-            self.btn_ubah_pin.pack(side="left", padx=(0, 8))
+            if not self.btn_ubah_pin.winfo_manager():
+                self.btn_ubah_pin.pack(
+                    side="left", padx=(0, 8), before=self.btn_ganti_akun
+                )
             self.frame_aksi_owner.pack(side="right")
             if str(self.tab_laporan) not in self.notebook.tabs():
                 self.notebook.add(self.tab_laporan, text="Laporan & Ekspor Pandas")
