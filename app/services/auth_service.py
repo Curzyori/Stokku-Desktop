@@ -157,6 +157,12 @@ class AuthService:
         ):
             return False, "PIN Owner saat ini tidak sesuai."
 
+        hash_target = self.db.get_pin_hash(role_target_bersih)
+        if (role_target_bersih == ROLE_OWNER and pin_baru_bersih == pin_lama_bersih) or (
+            hash_target and verifikasi_hash_pin(pin_baru_bersih, role_target_bersih, hash_target)
+        ):
+            return False, "PIN baru tidak boleh sama dengan PIN saat ini."
+
         hash_baru = hash_pin(pin_baru_bersih, role_target_bersih)
         self.db.update_pin_hash(role_target_bersih, hash_baru)
         return True, f"PIN untuk peran {role_target_bersih} berhasil diperbarui."
