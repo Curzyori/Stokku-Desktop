@@ -3,8 +3,8 @@
 > Aplikasi manajemen persediaan dan pencatatan mutasi stok gudang UMKM berbasis Python, berjalan sepenuhnya luring (*offline-first*) tanpa server dan tanpa koneksi internet.
 
 [![Python Version](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/Status-Fase%201%20(UTS%20P08)%20Selesai-brightgreen.svg)](#status-implementasi)
-[![Tests](https://img.shields.io/badge/Tests-22%2F22%20Lulus-success.svg)](#hasil-pengujian)
+[![Status](https://img.shields.io/badge/Status-Fase%202%20(GUI%20%26%20Poster)%20Selesai-brightgreen.svg)](#status-implementasi)
+[![Tests](https://img.shields.io/badge/Tests-35%2F35%20Lulus-success.svg)](#hasil-pengujian)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Daftar Isi
@@ -26,7 +26,7 @@
 | :---: | :--- | :--- |
 | 1 | [Informasi Akademik](#informasi-akademik) | Kampus, dosen, NIM, akun GitHub, peran tiap anggota |
 | 2 | [Latar Belakang](#latar-belakang) | Empat kendala pencatatan persediaan manual |
-| 3 | [Status Implementasi](#status-implementasi) | Fase 1 selesai, Fase 2 belum dimulai |
+| 3 | [Status Implementasi](#status-implementasi) | Fase 1 selesai, Fase 2 aplikasi & poster selesai |
 | 4 | [Fitur yang Sudah Berjalan (Fase 1)](#fitur-yang-sudah-berjalan-fase-1) | Delapan menu dan lima batasan Fase 1 |
 | 5 | [Arsitektur Sistem](#arsitektur-sistem) | Diagram modul dan ketergantungan antarberkas |
 | 6 | [Struktur Data (Variabel dan Alasannya)](#struktur-data-variabel-dan-alasannya) | Variabel utama, skema dictionary, skema tuple |
@@ -87,9 +87,9 @@ Proyek ini dibagi dua fase mengikuti silabus perkuliahan.
 | Fase | Target | Silabus | Antarmuka | Penyimpanan | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1.0** | UTS Pertemuan 8 | P01 s.d. P07 | CLI terminal | In-memory (`list` & `dict`) | **Selesai** |
-| **2.0** | UAS Pertemuan 11 s.d. 16 | P09 s.d. P16 | Desktop Tkinter | SQLite3 (`stok_gudang.db`) | Belum dimulai |
+| **2.0** | UAS Pertemuan 11 s.d. 16 | P09 s.d. P16 | Desktop Tkinter | SQLite3 (`stok_gudang.db`) | **Aplikasi & Poster Selesai** (Makalah & Slide UAS menyusul) |
 
-Badge SQLite3 dan Tkinter pada versi sebelumnya sengaja dipindahkan ke tabel ini karena keduanya baru ada di Fase 2. Kode Fase 2 belum ditulis, sehingga direktori `app/` dan `main.py` belum ada di repositori.
+Direktori `app/`, `main.py`, `docs/poster/`, dan suite pengujian Fase 2 (`tests/test_suite.py`, `tests/test_pandas_reporter.py`) sudah tersedia dan terverifikasi. Makalah final format resmi UBSI dan slide presentasi final UAS dijadwalkan menyusul pada tahap akhir menjelang demonstrasi.
 
 [Kembali ke Daftar Isi](#daftar-isi)
 
@@ -642,7 +642,7 @@ Stokku-Desktop/
 ├── .gitignore                                  # Berkas pengecualian Git
 └── README.md                                   # Dokumentasi utama proyek
 
-Belum dibuat (target Fase 2):
+Implementasi Fase 2 (Desktop Tkinter, SQLite3 & Poster):
 ├── app/                                        # GUI Tkinter dan SQLite
 │   ├── database/db_manager.py
 │   ├── services/stok_service.py
@@ -653,6 +653,9 @@ Belum dibuat (target Fase 2):
 │   ├── ui/dialogs.py
 │   ├── ui/login_dialog.py
 │   └── reports/pandas_reporter.py
+├── tests/
+│   ├── test_suite.py                           # 7 unit test backend & keamanan PIN
+│   └── test_pandas_reporter.py                 # 6 unit test laporan & ekspor CSV
 ├── docs/poster/                                # Poster proyek A4 siap cetak (.pdf dan .png)
 └── main.py                                     # Titik masuk aplikasi desktop
 ```
@@ -870,6 +873,18 @@ python -c "import pandas; print('pandas', pandas.__version__)"
 
 ### Langkah 3: Jalankan Program
 
+**Aplikasi Desktop GUI (Fase 2 - Terbaru):**
+
+```bash
+python3 main.py
+```
+
+PIN bawaan awal saat basis data `stok_gudang.db` dibuat pertama kali:
+- **Owner (Akses Penuh):** `1234`
+- **Karyawan (Gudang):** `0000`
+
+**Program CLI Terminal (Fase 1 - UTS):**
+
 ```bash
 python progress_p7/main_p7.py
 ```
@@ -941,10 +956,12 @@ Transaksi 50 Rim pada barang dengan stok 10 Rim ditolak, lalu transaksi 4 Rim di
 
 | Suite | Berkas | Jumlah | Hasil |
 | :--- | :--- | :---: | :---: |
-| Skenario transaksi | `progress_p7/test_skenario.py` | 7 | 7 lulus |
-| Unit test antarmuka | `tests/test_display_cli.py` | 9 | 9 lulus |
-| Unit test analitik | `tests/test_laporan_pandas.py` | 6 | 6 lulus |
-| **Total** | | **22** | **22 lulus** |
+| Skenario transaksi (Fase 1) | `progress_p7/test_skenario.py` | 7 | 7 lulus |
+| Unit test antarmuka CLI (Fase 1) | `tests/test_display_cli.py` | 9 | 9 lulus |
+| Unit test analitik CLI (Fase 1) | `tests/test_laporan_pandas.py` | 6 | 6 lulus |
+| Unit test backend, SQLite & PIN (Fase 2) | `tests/test_suite.py` | 7 | 7 lulus |
+| Unit test laporan & ekspor CSV (Fase 2) | `tests/test_pandas_reporter.py` | 6 | 6 lulus |
+| **Total** | | **35** | **35 lulus** |
 
 ### Cakupan Tujuh Kasus Uji
 
@@ -983,15 +1000,16 @@ Transaksi 50 Rim pada barang dengan stok 10 Rim ditolak, lalu transaksi 4 Rim di
 
 | Rencana | Silabus | Status |
 | :--- | :--- | :--- |
-| Fungsi modular dengan `def`, parameter bawaan, dan `return` | P09 | Akan datang |
-| Pemisahan multi-berkas dan penanganan `try...except` formal | P10 | Akan datang |
-| Basis data SQLite3 permanen (`stok_gudang.db`) dengan tabel `barang`, `riwayat_transaksi`, dan `pengaturan_akses` | P10 | Akan datang |
-| Sistem akses Role (`Owner` & `Karyawan`) berbasis PIN (`hashlib`) dengan pembatasan tampilan UI dan jejak pelaku mutasi | P10-P12 | Akan datang |
-| GUI desktop Tkinter dengan `ttk.Treeview` | P11-P12 | Akan datang |
-| Fitur Ubah Barang, Hapus Barang, dan Pencarian langsung | P11-P12 | Akan datang |
-| Kartu ringkasan di antarmuka utama | P11-P12 | Akan datang |
-| Ekspor laporan | P12 | Akan datang |
-| Naskah laporan final, slide presentasi UAS, dan Poster proyek ukuran A4 siap cetak (PDF & PNG) | P13-P14 | Akan datang |
+| Fungsi modular dengan `def`, parameter bawaan, dan `return` | P09 | **Selesai** |
+| Pemisahan multi-berkas dan penanganan `try...except` formal | P10 | **Selesai** |
+| Basis data SQLite3 permanen (`stok_gudang.db`) dengan tabel `barang`, `riwayat_transaksi`, dan `pengaturan_akses` | P10 | **Selesai** |
+| Sistem akses Role (`Owner` & `Karyawan`) berbasis PIN (`PBKDF2-HMAC-SHA256`) dengan pembatasan tampilan UI dan jejak pelaku mutasi | P10-P12 | **Selesai** |
+| GUI desktop Tkinter dengan `ttk.Treeview` | P11-P12 | **Selesai** |
+| Fitur Ubah Barang, Hapus Barang, dan Pencarian langsung | P11-P12 | **Selesai** |
+| Kartu ringkasan di antarmuka utama | P11-P12 | **Selesai** |
+| Ekspor laporan CSV Pandas | P12 | **Selesai** |
+| Poster proyek ukuran A4 siap cetak (`docs/poster/`, PDF & PNG) | P13-P14 | **Selesai** |
+| Naskah makalah final & slide presentasi UAS | P13-P14 | Menyusul |
 | Demonstrasi laboratorium | P15-P16 | Akan datang |
 
 [Kembali ke Daftar Isi](#daftar-isi)
