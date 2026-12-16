@@ -1,5 +1,5 @@
 """
-Komponen Tabel Treeview untuk Daftar Stok dan Riwayat Mutasi (Pertemuan 11 & 12)
+Komponen Tabel Treeview Dual-Theme untuk Daftar Stok dan Riwayat Mutasi (Sesuai DESIGN.md)
 PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from app.services.auth_service import ROLE_OWNER
+from app.ui.theme import THEMES
 
 
 def format_rupiah(nominal) -> str:
@@ -25,15 +26,15 @@ class StokTableView(ttk.Frame):
     """Tabel ttk.Treeview daftar produk dengan kolom adaptif peran dan sorotan kritis."""
 
     KOLOM_OWNER = (
-        ("kode_barang", "Kode", 85, "center"),
-        ("nama_barang", "Nama Barang", 230, "w"),
-        ("kategori", "Kategori", 95, "w"),
-        ("satuan", "Satuan", 70, "center"),
-        ("harga_beli", "Harga Beli", 110, "e"),
-        ("harga_jual", "Harga Jual", 110, "e"),
-        ("stok", "Stok", 70, "center"),
-        ("min_stok", "Min", 60, "center"),
-        ("status", "Status", 90, "center"),
+        ("kode_barang", "Kode", 72, "center"),
+        ("nama_barang", "Nama Barang", 195, "w"),
+        ("kategori", "Kategori", 85, "w"),
+        ("satuan", "Satuan", 62, "center"),
+        ("harga_beli", "Harga Beli", 96, "e"),
+        ("harga_jual", "Harga Jual", 96, "e"),
+        ("stok", "Stok", 58, "center"),
+        ("min_stok", "Min", 52, "center"),
+        ("status", "Status", 82, "center"),
     )
 
     KOLOM_KARYAWAN = (
@@ -67,11 +68,20 @@ class StokTableView(ttk.Frame):
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
-        self.tree.tag_configure("kritis", background="#FEE2E2", foreground="#991B1B")
-        self.tree.tag_configure("aman_genap", background="#FFFFFF", foreground="#0F172A")
-        self.tree.tag_configure("aman_ganjil", background="#F8FAFC", foreground="#0F172A")
-
+        self.terapkan_tema(THEMES["light"])
         self._konfigurasi_kolom(self.KOLOM_OWNER)
+
+    def terapkan_tema(self, tema: dict) -> None:
+        """Memperbarui warna baris kritis dan selang-seling sesuai tema aktif."""
+        self.tree.tag_configure(
+            "kritis", background=tema["kritis_bg"], foreground=tema["kritis_fg"]
+        )
+        self.tree.tag_configure(
+            "aman_genap", background=tema["surface"], foreground=tema["ink"]
+        )
+        self.tree.tag_configure(
+            "aman_ganjil", background=tema["surface_alt"], foreground=tema["ink"]
+        )
 
     def _konfigurasi_kolom(self, definisi: tuple) -> None:
         self._kolom_aktif = definisi
@@ -184,14 +194,22 @@ class RiwayatTableView(ttk.Frame):
             self.tree.heading(key, text=judul)
             self.tree.column(key, width=lebar, minwidth=50, anchor=anchor)
 
-        self.tree.tag_configure("masuk", background="#DCFCE7", foreground="#166534")
-        self.tree.tag_configure("keluar", background="#FEF3C7", foreground="#9A3412")
+        self.terapkan_tema(THEMES["light"])
 
         self.tree.grid(row=0, column=0, sticky="nsew")
         self.scroll_y.grid(row=0, column=1, sticky="ns")
         self.scroll_x.grid(row=1, column=0, sticky="ew")
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(0, weight=1)
+
+    def terapkan_tema(self, tema: dict) -> None:
+        """Memperbarui warna baris masuk/keluar sesuai tema aktif."""
+        self.tree.tag_configure(
+            "masuk", background=tema["aman_bg"], foreground=tema["aman_fg"]
+        )
+        self.tree.tag_configure(
+            "keluar", background=tema["keluar_bg"], foreground=tema["keluar_fg"]
+        )
 
     def muat_data(self, daftar_riwayat: list[dict]) -> None:
         """Mengisi tabel riwayat mutasi dengan tanda +/- dan warna jenis transaksi."""

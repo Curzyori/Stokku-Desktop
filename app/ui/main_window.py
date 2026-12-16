@@ -1,5 +1,5 @@
 """
-Jendela Utama Aplikasi Desktop Tkinter Stokku Desktop (Pertemuan 11 & 12)
+Jendela Utama Aplikasi Desktop Dual-Theme Stokku Desktop (Sesuai DESIGN.md)
 PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
@@ -15,17 +15,19 @@ from app.services.stok_service import StokService
 from app.ui.dialogs import BarangFormDialog, MutasiDialog
 from app.ui.login_dialog import LoginDialog, UbahPinDialog, pusatkan_jendela
 from app.ui.table_view import RiwayatTableView, StokTableView, format_rupiah
+from app.ui.theme import THEMES, muat_ikon_logo, terapkan_ttk_style
 from app.utils.logger import DEFAULT_LOG_PATH, get_logger
 
 
 class StokkuApp:
-    """Aplikasi utama GUI Tkinter untuk manajemen stok gudang UMKM."""
+    """Aplikasi utama GUI Tkinter dengan sidebar navigasi dan tema Terang/Gelap."""
 
     def __init__(
         self,
         db_path: str | Path = DEFAULT_DB_PATH,
         role_awal: str | None = None,
         log_path: str | Path = DEFAULT_LOG_PATH,
+        tema_awal: str = "light",
     ) -> None:
         self.logger = get_logger(log_path=log_path)
         self.db = DatabaseManager(db_path)
@@ -35,25 +37,30 @@ class StokkuApp:
         self.reporter = PandasReporter(self.stok_service)
 
         self.role_aktif: str = role_awal or ROLE_OWNER
+        self.tema_aktif: str = tema_awal if tema_awal in THEMES else "light"
+        self.halaman_aktif: str = "stok"
+        self.hanya_kritis_aktif: bool = False
         self.filter_riwayat_aktif: str = "SEMUA"
 
         self.root = tk.Tk()
         self.root.report_callback_exception = self._tangani_error_tk
         self.root.title("Stokku Desktop - Sistem Manajemen Stok Gudang UMKM")
-        self.root.configure(bg="#F1F5F9")
-        self.root.minsize(980, 620)
-        pusatkan_jendela(self.root, 1120, 700)
+        self.root.minsize(1040, 640)
+        pusatkan_jendela(self.root, 1180, 720)
 
-        style = ttk.Style(self.root)
-        if "clam" in style.theme_names():
-            style.theme_use("clam")
-        style.configure("Treeview", rowheight=26, font=("Segoe UI", 9))
-        style.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"))
+        self._ikon_logo = muat_ikon_logo()
+        if self._ikon_logo is not None:
+            self.root.iconphoto(True, self._ikon_logo)
 
         self.var_cari = tk.StringVar()
         self.var_cari.trace_add("write", lambda *_args: self.muat_tabel_stok())
 
+        self.var_judul_halaman = tk.StringVar(value="Daftar Stok Barang")
+        self.var_subjudul_halaman = tk.StringVar(
+            value="Pantau sisa stok fisik, status kritis, dan catat mutasi harian"
+        )
         self.var_badge_role = tk.StringVar()
+        self.var_teks_tema = tk.StringVar(value="Mode Gelap")
         self.var_total_sku = tk.StringVar(value="0")
         self.var_total_unit = tk.StringVar(value="0")
         self.var_total_kritis = tk.StringVar(value="0")
@@ -61,201 +68,287 @@ class StokkuApp:
         self.var_stat_pandas = tk.StringVar(value="")
         self.var_status_stok = tk.StringVar(value="")
         self.var_status_riwayat = tk.StringVar(value="")
-        self.tombol_filter_riwayat: dict[str, ttk.Button] = {}
 
-        self._bangun_header()
-        self._bangun_kartu_ringkasan()
-        self._bangun_notebook()
+        self.tombol_nav: dict[str, tk.Button] = {}
+        self.tombol_filter_riwayat: dict[str, ttk.Button] = {}
+        self._kartu_ringkasan: list[tuple[tk.Frame, tk.Label, tk.Label]] = []
+        self._frame_halaman: dict[str, tk.Frame] = {}
+
+        self._bangun_kerangka()
+        self.terapkan_tema(self.tema_aktif)
 
         if role_awal is not None:
             self.terapkan_peran(role_awal)
 
-    def _bangun_header(self) -> None:
-        header = tk.Frame(self.root, bg="#1E3A5F", padx=20, pady=12)
-        header.pack(fill="x")
+    def _bangun_kerangka(self) -> None:
+        self.wadah_utama = tk.Frame(self.root)
+        self.wadah_utama.pack(fill="both", expand=True)
 
-        kiri = tk.Frame(header, bg="#1E3A5F")
-        kiri.pack(side="left")
-        tk.Label(
-            kiri,
-            text="STOKKU DESKTOP",
-            font=("Segoe UI", 15, "bold"),
-            fg="#FFFFFF",
-            bg="#1E3A5F",
-        ).pack(anchor="w")
-        tk.Label(
-            kiri,
-            text="Manajemen Persediaan & Mutasi Gudang UMKM (Offline-First)",
-            font=("Segoe UI", 9),
-            fg="#CBD5E1",
-            bg="#1E3A5F",
-        ).pack(anchor="w")
+        self.sidebar = tk.Frame(self.wadah_utama, width=228)
+        self.sidebar.pack(side="left", fill="y")
+        self.sidebar.pack_propagate(False)
 
-        kanan = tk.Frame(header, bg="#1E3A5F")
-        kanan.pack(side="right")
+        self.pemisah_sidebar = tk.Frame(self.wadah_utama, width=1)
+        self.pemisah_sidebar.pack(side="left", fill="y")
+
+        self.konten = tk.Frame(self.wadah_utama)
+        self.konten.pack(side="left", fill="both", expand=True)
+
+        self._bangun_sidebar()
+        self._bangun_header_konten()
+        self._bangun_kartu_ringkasan()
+        self._bangun_halaman()
+
+    def _bangun_sidebar(self) -> None:
+        self.brand_box = tk.Frame(self.sidebar, padx=16, pady=18)
+        self.brand_box.pack(fill="x")
+
+        if self._ikon_logo is not None:
+            self.lbl_logo = tk.Label(self.brand_box, image=self._ikon_logo)
+            self.lbl_logo.pack(side="left", padx=(0, 10))
+        else:
+            self.lbl_logo = None
+
+        brand_teks = tk.Frame(self.brand_box)
+        brand_teks.pack(side="left", fill="x")
+        self.brand_teks_box = brand_teks
+
+        self.lbl_brand_judul = tk.Label(
+            brand_teks, text="Stokku Desktop", font=("Noto Sans", 12, "bold")
+        )
+        self.lbl_brand_judul.pack(anchor="w")
+        self.lbl_brand_sub = tk.Label(
+            brand_teks, text="Gudang UMKM Luring", font=("Noto Sans", 8)
+        )
+        self.lbl_brand_sub.pack(anchor="w")
+
+        self.nav_box = tk.Frame(self.sidebar, padx=12, pady=8)
+        self.nav_box.pack(fill="x")
+
+        self.lbl_nav_judul = tk.Label(
+            self.nav_box, text="Menu Utama", font=("Noto Sans", 8, "bold")
+        )
+        self.lbl_nav_judul.pack(anchor="w", padx=6, pady=(0, 6))
+
+        for key, label in (
+            ("stok", "Stok Barang"),
+            ("riwayat", "Riwayat Mutasi"),
+            ("laporan", "Laporan & Backup"),
+        ):
+            btn = tk.Button(
+                self.nav_box,
+                text=f"  {label}",
+                anchor="w",
+                relief="flat",
+                bd=0,
+                padx=10,
+                pady=8,
+                cursor="hand2",
+                font=("Noto Sans", 10),
+                command=lambda k=key: self.pilih_halaman(k),
+            )
+            btn.pack(fill="x", pady=2)
+            self.tombol_nav[key] = btn
+
+        self.sidebar_footer = tk.Frame(self.sidebar, padx=14, pady=16)
+        self.sidebar_footer.pack(side="bottom", fill="x")
 
         self.lbl_badge_role = tk.Label(
-            kanan,
+            self.sidebar_footer,
             textvariable=self.var_badge_role,
-            font=("Segoe UI", 9, "bold"),
+            font=("Noto Sans", 8, "bold"),
             fg="#FFFFFF",
-            bg="#0F766E",
-            padx=10,
-            pady=4,
+            padx=8,
+            pady=5,
         )
-        self.lbl_badge_role.pack(side="left", padx=(0, 10))
+        self.lbl_badge_role.pack(fill="x", pady=(0, 10))
+
+        self.btn_tema = ttk.Button(
+            self.sidebar_footer,
+            textvariable=self.var_teks_tema,
+            command=self.toggle_tema,
+        )
+        self.btn_tema.pack(fill="x", pady=(0, 6))
 
         self.btn_ubah_pin = ttk.Button(
-            kanan, text="Ubah PIN", command=self._buka_ubah_pin
+            self.sidebar_footer, text="Ubah PIN", command=self._buka_ubah_pin
         )
-        self.btn_ubah_pin.pack(side="left", padx=(0, 8))
+        self.btn_ubah_pin.pack(fill="x", pady=(0, 6))
 
         self.btn_ganti_akun = ttk.Button(
-            kanan, text="Ganti Akun", command=self._ganti_akun
+            self.sidebar_footer, text="Ganti Akun", command=self._ganti_akun
         )
-        self.btn_ganti_akun.pack(side="left")
+        self.btn_ganti_akun.pack(fill="x")
+
+    def _bangun_header_konten(self) -> None:
+        self.header_konten = tk.Frame(self.konten, padx=24, pady=14)
+        self.header_konten.pack(fill="x")
+
+        self.lbl_judul_halaman = tk.Label(
+            self.header_konten,
+            textvariable=self.var_judul_halaman,
+            font=("Noto Sans", 16, "bold"),
+        )
+        self.lbl_judul_halaman.pack(anchor="w")
+
+        self.lbl_subjudul_halaman = tk.Label(
+            self.header_konten,
+            textvariable=self.var_subjudul_halaman,
+            font=("Noto Sans", 9),
+        )
+        self.lbl_subjudul_halaman.pack(anchor="w", pady=(2, 0))
 
     def _bangun_kartu_ringkasan(self) -> None:
-        wadah = tk.Frame(self.root, bg="#F1F5F9", padx=20, pady=12)
-        wadah.pack(fill="x")
+        self.wadah_kartu = tk.Frame(self.konten, padx=24, pady=4)
+        self.wadah_kartu.pack(fill="x")
 
         spesifikasi = [
-            ("Total Jenis Barang (SKU)", self.var_total_sku, "#0F172A"),
-            ("Total Unit Fisik", self.var_total_unit, "#1E3A5F"),
-            ("Barang Status Kritis", self.var_total_kritis, "#B91C1C"),
-            ("Estimasi Nilai Modal", self.var_total_modal, "#047857"),
+            ("Total Jenis Barang (SKU)", self.var_total_sku),
+            ("Total Unit Fisik", self.var_total_unit),
+            ("Perlu Restock (Kritis)", self.var_total_kritis),
+            ("Estimasi Nilai Modal", self.var_total_modal),
         ]
 
-        for idx, (judul, var, warna) in enumerate(spesifikasi):
+        for idx, (judul, var) in enumerate(spesifikasi):
             kartu = tk.Frame(
-                wadah,
-                bg="#FFFFFF",
-                highlightbackground="#CBD5E1",
-                highlightthickness=1,
-                padx=14,
-                pady=10,
+                self.wadah_kartu, highlightthickness=1, padx=14, pady=10
             )
-            kartu.grid(row=0, column=idx, sticky="nsew", padx=(0 if idx == 0 else 8, 0))
-            tk.Label(
-                kartu,
-                text=judul,
-                font=("Segoe UI", 9),
-                fg="#475569",
-                bg="#FFFFFF",
-            ).pack(anchor="w")
+            kartu.grid(row=0, column=idx, sticky="nsew", padx=(0 if idx == 0 else 10, 0))
+            lbl_judul = tk.Label(kartu, text=judul, font=("Noto Sans", 9))
+            lbl_judul.pack(anchor="w")
             lbl_nilai = tk.Label(
-                kartu,
-                textvariable=var,
-                font=("Segoe UI", 14, "bold"),
-                fg=warna,
-                bg="#FFFFFF",
+                kartu, textvariable=var, font=("DejaVu Sans Mono", 14, "bold")
             )
             lbl_nilai.pack(anchor="w", pady=(4, 0))
-            if judul == "Barang Status Kritis":
+            self._kartu_ringkasan.append((kartu, lbl_judul, lbl_nilai))
+            if judul == "Perlu Restock (Kritis)":
                 self.lbl_kritis = lbl_nilai
             if judul == "Estimasi Nilai Modal":
                 self.lbl_modal = lbl_nilai
-            wadah.grid_columnconfigure(idx, weight=1)
+            self.wadah_kartu.grid_columnconfigure(idx, weight=1)
 
-    def _bangun_notebook(self) -> None:
-        wadah = tk.Frame(self.root, bg="#F1F5F9", padx=20, pady=4)
-        wadah.pack(fill="both", expand=True)
+    def _bangun_halaman(self) -> None:
+        self.wadah_halaman = tk.Frame(self.konten, padx=24, pady=12)
+        self.wadah_halaman.pack(fill="both", expand=True)
 
-        self.notebook = ttk.Notebook(wadah)
-        self.notebook.pack(fill="both", expand=True, pady=(0, 14))
+        self.halaman_stok = tk.Frame(self.wadah_halaman, highlightthickness=1, padx=14, pady=12)
+        self.halaman_riwayat = tk.Frame(self.wadah_halaman, highlightthickness=1, padx=14, pady=12)
+        self.halaman_laporan = tk.Frame(self.wadah_halaman, highlightthickness=1, padx=14, pady=12)
 
-        self.tab_stok = tk.Frame(self.notebook, bg="#FFFFFF", padx=12, pady=12)
-        self.notebook.add(self.tab_stok, text="Daftar Stok Barang")
-        self._bangun_tab_stok()
+        self._frame_halaman = {
+            "stok": self.halaman_stok,
+            "riwayat": self.halaman_riwayat,
+            "laporan": self.halaman_laporan,
+        }
 
-        self.tab_riwayat = tk.Frame(self.notebook, bg="#FFFFFF", padx=12, pady=12)
-        self.notebook.add(self.tab_riwayat, text="Riwayat Mutasi")
-        self._bangun_tab_riwayat()
+        self._bangun_halaman_stok()
+        self._bangun_halaman_riwayat()
+        self._bangun_halaman_laporan()
+        self.pilih_halaman("stok")
 
-        self.tab_laporan = tk.Frame(self.notebook, bg="#FFFFFF", padx=12, pady=12)
-        self.notebook.add(self.tab_laporan, text="Laporan & Ekspor Pandas")
-        self._bangun_tab_laporan()
+    def _bangun_halaman_stok(self) -> None:
+        baris_atas = tk.Frame(self.halaman_stok)
+        baris_atas.pack(fill="x", pady=(0, 8))
+        self.toolbar_stok_atas = baris_atas
 
-    def _bangun_tab_stok(self) -> None:
-        toolbar = tk.Frame(self.tab_stok, bg="#FFFFFF", pady=6)
-        toolbar.pack(fill="x")
-
-        tk.Label(
-            toolbar, text="Cari Kode/Nama:", bg="#FFFFFF", font=("Segoe UI", 9, "bold")
-        ).pack(side="left", padx=(0, 6))
-        ttk.Entry(toolbar, textvariable=self.var_cari, width=26).pack(
-            side="left", padx=(0, 12)
+        self.lbl_cari = tk.Label(
+            baris_atas, text="Cari Kode/Nama:", font=("Noto Sans", 9, "bold")
+        )
+        self.lbl_cari.pack(side="left", padx=(0, 6))
+        ttk.Entry(baris_atas, textvariable=self.var_cari, width=24).pack(
+            side="left", padx=(0, 10)
         )
 
-        ttk.Button(
-            toolbar, text="Barang Masuk (+)", command=lambda: self._buka_mutasi("MASUK")
-        ).pack(side="left", padx=(0, 6))
-        ttk.Button(
-            toolbar,
-            text="Barang Keluar (-)",
-            command=lambda: self._buka_mutasi("KELUAR"),
-        ).pack(side="left", padx=(0, 12))
+        self.btn_filter_semua = ttk.Button(
+            baris_atas,
+            text="Semua",
+            command=lambda: self._set_filter_kritis(False),
+        )
+        self.btn_filter_semua.pack(side="left", padx=(0, 4))
 
-        self.frame_aksi_owner = tk.Frame(toolbar, bg="#FFFFFF")
-        self.frame_aksi_owner.pack(side="right")
+        self.btn_filter_kritis = ttk.Button(
+            baris_atas,
+            text="Stok Kritis Saja",
+            command=lambda: self._set_filter_kritis(True),
+        )
+        self.btn_filter_kritis.pack(side="left")
+
+        baris_aksi = tk.Frame(self.halaman_stok)
+        baris_aksi.pack(fill="x", pady=(0, 8))
+        self.toolbar_stok_aksi = baris_aksi
+
         ttk.Button(
-            self.frame_aksi_owner, text="+ Tambah Barang", command=self._buka_tambah
-        ).pack(side="left", padx=(0, 6))
+            baris_aksi,
+            text="+ Barang Masuk",
+            style="Primary.TButton",
+            command=lambda: self._buka_mutasi("MASUK"),
+        ).pack(side="left", padx=(0, 8))
         ttk.Button(
-            self.frame_aksi_owner, text="Ubah Barang", command=self._buka_ubah
-        ).pack(side="left", padx=(0, 6))
-        ttk.Button(
-            self.frame_aksi_owner, text="Hapus Barang", command=self._hapus_terpilih
+            baris_aksi,
+            text="- Barang Keluar",
+            style="Accent.TButton",
+            command=lambda: self._buka_mutasi("KELUAR"),
         ).pack(side="left")
 
-        self.tabel_stok = StokTableView(self.tab_stok)
-        self.tabel_stok.pack(fill="both", expand=True, pady=(8, 0))
+        self.frame_aksi_owner = tk.Frame(baris_aksi)
+        self.frame_aksi_owner.pack(side="right")
+        ttk.Button(
+            self.frame_aksi_owner, text="Tambah Produk", command=self._buka_tambah
+        ).pack(side="left", padx=(0, 6))
+        ttk.Button(
+            self.frame_aksi_owner, text="Ubah", command=self._buka_ubah
+        ).pack(side="left", padx=(0, 6))
+        ttk.Button(
+            self.frame_aksi_owner, text="Hapus", command=self._hapus_terpilih
+        ).pack(side="left")
 
-        tk.Label(
-            self.tab_stok,
-            textvariable=self.var_status_stok,
-            bg="#FFFFFF",
-            fg="#475569",
-            font=("Segoe UI", 9),
-        ).pack(anchor="w", pady=(6, 0))
+        self.tabel_stok = StokTableView(self.halaman_stok)
+        self.tabel_stok.pack(fill="both", expand=True)
 
-    def _bangun_tab_riwayat(self) -> None:
-        bar_filter = tk.Frame(self.tab_riwayat, bg="#FFFFFF", pady=6)
-        bar_filter.pack(fill="x")
+        self.lbl_status_stok = tk.Label(
+            self.halaman_stok, textvariable=self.var_status_stok, font=("Noto Sans", 9)
+        )
+        self.lbl_status_stok.pack(anchor="w", pady=(8, 0))
 
-        tk.Label(
-            bar_filter,
-            text="Filter Jenis Transaksi:",
-            bg="#FFFFFF",
-            font=("Segoe UI", 9, "bold"),
-        ).pack(side="left", padx=(0, 8))
+    def _bangun_halaman_riwayat(self) -> None:
+        bar_filter = tk.Frame(self.halaman_riwayat)
+        bar_filter.pack(fill="x", pady=(0, 8))
+        self.toolbar_riwayat = bar_filter
+
+        self.lbl_filter_riwayat = tk.Label(
+            bar_filter, text="Filter Jenis Transaksi:", font=("Noto Sans", 9, "bold")
+        )
+        self.lbl_filter_riwayat.pack(side="left", padx=(0, 8))
 
         for jenis in ("SEMUA", "MASUK", "KELUAR"):
             btn = ttk.Button(
                 bar_filter,
-                text=jenis,
+                text=jenis.title() if jenis != "SEMUA" else "Semua",
                 command=lambda j=jenis: self._set_filter_riwayat(j),
             )
             btn.pack(side="left", padx=(0, 6))
             self.tombol_filter_riwayat[jenis] = btn
 
-        self.tabel_riwayat = RiwayatTableView(self.tab_riwayat)
-        self.tabel_riwayat.pack(fill="both", expand=True, pady=(8, 0))
+        self.tabel_riwayat = RiwayatTableView(self.halaman_riwayat)
+        self.tabel_riwayat.pack(fill="both", expand=True)
 
-        tk.Label(
-            self.tab_riwayat,
+        self.lbl_status_riwayat = tk.Label(
+            self.halaman_riwayat,
             textvariable=self.var_status_riwayat,
-            bg="#FFFFFF",
-            fg="#475569",
-            font=("Segoe UI", 9),
-        ).pack(anchor="w", pady=(6, 0))
+            font=("Noto Sans", 9),
+        )
+        self.lbl_status_riwayat.pack(anchor="w", pady=(8, 0))
 
-    def _bangun_tab_laporan(self) -> None:
-        aksi = tk.Frame(self.tab_laporan, bg="#FFFFFF", pady=6)
-        aksi.pack(fill="x")
+    def _bangun_halaman_laporan(self) -> None:
+        aksi = tk.Frame(self.halaman_laporan)
+        aksi.pack(fill="x", pady=(0, 10))
+        self.toolbar_laporan = aksi
 
         ttk.Button(
-            aksi, text="Segarkan Analisis", command=self.muat_laporan_pandas
+            aksi,
+            text="Segarkan Analisis",
+            style="Primary.TButton",
+            command=self.muat_laporan_pandas,
         ).pack(side="left", padx=(0, 8))
         ttk.Button(
             aksi, text="Ekspor Stok (CSV)", command=self._ekspor_csv_barang
@@ -270,32 +363,32 @@ class StokkuApp:
             aksi, text="Restore DB", command=self._restore_database
         ).pack(side="left")
 
-        panel_stat = tk.LabelFrame(
-            self.tab_laporan,
-            text="Ringkasan Statistik Deskriptif (Pandas)",
-            bg="#F8FAFC",
-            fg="#0F172A",
-            font=("Segoe UI", 9, "bold"),
-            padx=12,
-            pady=8,
+        self.panel_stat = tk.Frame(
+            self.halaman_laporan, highlightthickness=1, padx=14, pady=10
         )
-        panel_stat.pack(fill="x", pady=(8, 10))
-        tk.Label(
-            panel_stat,
-            textvariable=self.var_stat_pandas,
-            bg="#F8FAFC",
-            fg="#1E293B",
-            font=("Segoe UI", 9),
-            justify="left",
-        ).pack(anchor="w")
+        self.panel_stat.pack(fill="x", pady=(0, 12))
 
-        tk.Label(
-            self.tab_laporan,
-            text="Rekapitulasi Persediaan per Kategori (groupby):",
-            bg="#FFFFFF",
-            fg="#0F172A",
-            font=("Segoe UI", 9, "bold"),
-        ).pack(anchor="w", pady=(2, 6))
+        self.lbl_judul_stat = tk.Label(
+            self.panel_stat,
+            text="Ringkasan Statistik Deskriptif (Pandas)",
+            font=("Noto Sans", 9, "bold"),
+        )
+        self.lbl_judul_stat.pack(anchor="w", pady=(0, 4))
+
+        self.lbl_isi_stat = tk.Label(
+            self.panel_stat,
+            textvariable=self.var_stat_pandas,
+            font=("Noto Sans", 9),
+            justify="left",
+        )
+        self.lbl_isi_stat.pack(anchor="w")
+
+        self.lbl_judul_rekap = tk.Label(
+            self.halaman_laporan,
+            text="Rekapitulasi Persediaan per Kategori (groupby)",
+            font=("Noto Sans", 9, "bold"),
+        )
+        self.lbl_judul_rekap.pack(anchor="w", pady=(0, 6))
 
         kolom_rekap = (
             ("kategori", "Kategori", 160, "w"),
@@ -305,7 +398,7 @@ class StokkuApp:
             ("rata", "Rata-rata Harga Beli", 160, "e"),
         )
         self.tree_rekap = ttk.Treeview(
-            self.tab_laporan,
+            self.halaman_laporan,
             columns=[k[0] for k in kolom_rekap],
             show="headings",
             height=8,
@@ -315,29 +408,154 @@ class StokkuApp:
             self.tree_rekap.column(key, width=lebar, anchor=anchor)
         self.tree_rekap.pack(fill="both", expand=True)
 
+    def pilih_halaman(self, nama: str) -> None:
+        """Menampilkan halaman yang dipilih dari sidebar."""
+        if nama == "laporan" and self.role_aktif != ROLE_OWNER:
+            nama = "stok"
+
+        self.halaman_aktif = nama
+        for key, frame in self._frame_halaman.items():
+            if key == nama:
+                frame.pack(fill="both", expand=True)
+            else:
+                frame.pack_forget()
+
+        info = {
+            "stok": (
+                "Daftar Stok Barang",
+                "Pantau sisa stok fisik, status kritis, dan catat mutasi harian",
+            ),
+            "riwayat": (
+                "Riwayat Mutasi Barang",
+                "Jejak transaksi barang masuk dan keluar beserta pelaku",
+            ),
+            "laporan": (
+                "Laporan Analisis & Backup Data",
+                "Ringkasan modal, ekspor CSV Pandas, serta cadangan SQLite",
+            ),
+        }
+        judul, subjudul = info.get(nama, info["stok"])
+        self.var_judul_halaman.set(judul)
+        self.var_subjudul_halaman.set(subjudul)
+        self._perbarui_gaya_nav()
+
+    def _perbarui_gaya_nav(self) -> None:
+        t = THEMES[self.tema_aktif]
+        for key, btn in self.tombol_nav.items():
+            if key == self.halaman_aktif:
+                btn.configure(
+                    bg=t["sidebar_active_bg"],
+                    fg=t["sidebar_active_fg"],
+                    activebackground=t["sidebar_active_bg"],
+                    activeforeground=t["sidebar_active_fg"],
+                    font=("Noto Sans", 10, "bold"),
+                )
+            else:
+                btn.configure(
+                    bg=t["sidebar_bg"],
+                    fg=t["ink"],
+                    activebackground=t["surface_alt"],
+                    activeforeground=t["ink"],
+                    font=("Noto Sans", 10),
+                )
+
+    def toggle_tema(self) -> None:
+        """Mengganti tema antara mode Terang dan mode Gelap."""
+        target = "dark" if self.tema_aktif == "light" else "light"
+        self.terapkan_tema(target)
+
+    def terapkan_tema(self, nama_tema: str) -> None:
+        """Menerapkan warna Light atau Dark ke seluruh komponen antarmuka."""
+        self.tema_aktif = nama_tema if nama_tema in THEMES else "light"
+        t = terapkan_ttk_style(self.root, self.tema_aktif)
+        self.var_teks_tema.set(
+            "Mode Terang" if self.tema_aktif == "dark" else "Mode Gelap"
+        )
+
+        self.root.configure(bg=t["canvas"])
+        self.wadah_utama.configure(bg=t["canvas"])
+        self.sidebar.configure(bg=t["sidebar_bg"])
+        self.pemisah_sidebar.configure(bg=t["border"])
+        self.konten.configure(bg=t["canvas"])
+
+        self.brand_box.configure(bg=t["sidebar_bg"])
+        self.brand_teks_box.configure(bg=t["sidebar_bg"])
+        if self.lbl_logo is not None:
+            self.lbl_logo.configure(bg=t["sidebar_bg"])
+        self.lbl_brand_judul.configure(bg=t["sidebar_bg"], fg=t["ink"])
+        self.lbl_brand_sub.configure(bg=t["sidebar_bg"], fg=t["ink_muted"])
+        self.nav_box.configure(bg=t["sidebar_bg"])
+        self.lbl_nav_judul.configure(bg=t["sidebar_bg"], fg=t["ink_muted"])
+        self.sidebar_footer.configure(bg=t["sidebar_bg"])
+
+        self.header_konten.configure(bg=t["canvas"])
+        self.lbl_judul_halaman.configure(bg=t["canvas"], fg=t["ink"])
+        self.lbl_subjudul_halaman.configure(bg=t["canvas"], fg=t["ink_muted"])
+        self.wadah_kartu.configure(bg=t["canvas"])
+        self.wadah_halaman.configure(bg=t["canvas"])
+
+        for kartu, lbl_j, lbl_n in self._kartu_ringkasan:
+            kartu.configure(bg=t["surface"], highlightbackground=t["border"])
+            lbl_j.configure(bg=t["surface"], fg=t["ink_muted"])
+            lbl_n.configure(bg=t["surface"], fg=t["ink"])
+
+        for frame in self._frame_halaman.values():
+            frame.configure(bg=t["surface"], highlightbackground=t["border"])
+
+        for box in (
+            self.toolbar_stok_atas,
+            self.toolbar_stok_aksi,
+            self.frame_aksi_owner,
+            self.toolbar_riwayat,
+            self.toolbar_laporan,
+        ):
+            box.configure(bg=t["surface"])
+
+        self.lbl_cari.configure(bg=t["surface"], fg=t["ink"])
+        self.lbl_status_stok.configure(bg=t["surface"], fg=t["ink_muted"])
+        self.lbl_filter_riwayat.configure(bg=t["surface"], fg=t["ink"])
+        self.lbl_status_riwayat.configure(bg=t["surface"], fg=t["ink_muted"])
+        self.panel_stat.configure(bg=t["surface_alt"], highlightbackground=t["border"])
+        self.lbl_judul_stat.configure(bg=t["surface_alt"], fg=t["ink"])
+        self.lbl_isi_stat.configure(bg=t["surface_alt"], fg=t["ink"])
+        self.lbl_judul_rekap.configure(bg=t["surface"], fg=t["ink"])
+
+        self.tabel_stok.terapkan_tema(t)
+        self.tabel_riwayat.terapkan_tema(t)
+        self._perbarui_gaya_nav()
+        self._perbarui_warna_peran()
+        self.muat_ringkasan()
+
+    def _perbarui_warna_peran(self) -> None:
+        t = THEMES[self.tema_aktif]
+        if self.role_aktif == ROLE_OWNER:
+            self.lbl_badge_role.configure(bg=t["badge_owner_bg"])
+        else:
+            self.lbl_badge_role.configure(bg=t["badge_karyawan_bg"])
+
     def terapkan_peran(self, role: str) -> None:
         """Menyesuaikan hak akses antarmuka dan memuat ulang seluruh data."""
         self.role_aktif = role
         is_owner = role == ROLE_OWNER
 
         if is_owner:
-            self.var_badge_role.set("PERAN: OWNER (AKSES PENUH)")
-            self.lbl_badge_role.configure(bg="#0F766E")
+            self.var_badge_role.set("PERAN: OWNER (PENUH)")
             if not self.btn_ubah_pin.winfo_manager():
                 self.btn_ubah_pin.pack(
-                    side="left", padx=(0, 8), before=self.btn_ganti_akun
+                    fill="x", pady=(0, 6), before=self.btn_ganti_akun
                 )
             self.frame_aksi_owner.pack(side="right")
-            if str(self.tab_laporan) not in self.notebook.tabs():
-                self.notebook.add(self.tab_laporan, text="Laporan & Ekspor Pandas")
+            if not self.tombol_nav["laporan"].winfo_manager():
+                self.tombol_nav["laporan"].pack(fill="x", pady=2)
         else:
             self.var_badge_role.set("PERAN: KARYAWAN (GUDANG)")
-            self.lbl_badge_role.configure(bg="#B45309")
             self.btn_ubah_pin.pack_forget()
             self.frame_aksi_owner.pack_forget()
-            if str(self.tab_laporan) in self.notebook.tabs():
-                self.notebook.forget(self.tab_laporan)
+            self.tombol_nav["laporan"].pack_forget()
+            if self.halaman_aktif == "laporan":
+                self.pilih_halaman("stok")
 
+        self._perbarui_warna_peran()
         self.segarkan_semua()
 
     def segarkan_semua(self) -> None:
@@ -349,35 +567,54 @@ class StokkuApp:
             self.muat_laporan_pandas()
 
     def muat_ringkasan(self) -> None:
+        t = THEMES[self.tema_aktif]
         data = self.stok_service.ringkasan(role=self.role_aktif)
         self.var_total_sku.set(str(data["total_sku"]))
         self.var_total_unit.set(str(data["total_unit"]))
         self.var_total_kritis.set(str(data["total_kritis"]))
         self.lbl_kritis.configure(
-            fg="#B91C1C" if data["total_kritis"] > 0 else "#047857"
+            fg=t["kritis_fg"] if data["total_kritis"] > 0 else t["aman_fg"]
         )
         if data["total_aset"] is None:
             self.var_total_modal.set("Terkunci (Owner)")
-            self.lbl_modal.configure(fg="#64748B", font=("Segoe UI", 12, "bold"))
+            self.lbl_modal.configure(
+                fg=t["ink_muted"], font=("Noto Sans", 11, "bold")
+            )
         else:
             self.var_total_modal.set(format_rupiah(data["total_aset"]))
-            self.lbl_modal.configure(fg="#047857", font=("Segoe UI", 14, "bold"))
+            self.lbl_modal.configure(
+                fg=t["aman_fg"], font=("DejaVu Sans Mono", 14, "bold")
+            )
 
     def muat_tabel_stok(self) -> None:
+        self.btn_filter_semua.state(
+            ["!disabled"] if self.hanya_kritis_aktif else ["disabled"]
+        )
+        self.btn_filter_kritis.state(
+            ["disabled"] if self.hanya_kritis_aktif else ["!disabled"]
+        )
+
         kata_kunci = self.var_cari.get().strip()
         daftar = self.stok_service.daftar_barang(
-            role=self.role_aktif, kata_kunci=kata_kunci
+            role=self.role_aktif,
+            kata_kunci=kata_kunci,
+            hanya_kritis=self.hanya_kritis_aktif,
         )
         self.tabel_stok.muat_data(daftar, role=self.role_aktif)
         if not daftar:
-            if kata_kunci:
+            if self.hanya_kritis_aktif:
+                self.var_status_stok.set(
+                    "Tidak ada barang berstatus kritis saat ini. Klik 'Semua' untuk melihat seluruh stok."
+                )
+            elif kata_kunci:
                 self.var_status_stok.set(
                     f"Tidak ada barang yang cocok dengan '{kata_kunci}'. Kosongkan kolom cari untuk menampilkan semua."
                 )
             else:
                 self.var_status_stok.set("Belum ada data barang tersimpan di gudang.")
         else:
-            self.var_status_stok.set(f"Menampilkan {len(daftar)} produk.")
+            mode_teks = "kritis" if self.hanya_kritis_aktif else "aktif"
+            self.var_status_stok.set(f"Menampilkan {len(daftar)} produk ({mode_teks}).")
 
     def muat_tabel_riwayat(self) -> None:
         for jenis, btn in self.tombol_filter_riwayat.items():
@@ -429,6 +666,10 @@ class StokkuApp:
                 ),
             )
 
+    def _set_filter_kritis(self, hanya_kritis: bool) -> None:
+        self.hanya_kritis_aktif = hanya_kritis
+        self.muat_tabel_stok()
+
     def _set_filter_riwayat(self, jenis: str) -> None:
         self.filter_riwayat_aktif = jenis
         self.muat_tabel_riwayat()
@@ -440,6 +681,7 @@ class StokkuApp:
             self.role_aktif,
             mode="tambah",
             on_sukses=self.segarkan_semua,
+            tema=self.tema_aktif,
         )
 
     def _buka_ubah(self) -> None:
@@ -458,6 +700,7 @@ class StokkuApp:
             mode="ubah",
             barang=item,
             on_sukses=self.segarkan_semua,
+            tema=self.tema_aktif,
         )
 
     def _hapus_terpilih(self) -> None:
@@ -503,6 +746,7 @@ class StokkuApp:
             barang=item,
             jenis=jenis,
             on_sukses=self.segarkan_semua,
+            tema=self.tema_aktif,
         )
 
     def _ekspor_csv_barang(self) -> None:
@@ -520,57 +764,6 @@ class StokkuApp:
             messagebox.showinfo("Ekspor Berhasil", pesan, parent=self.root)
         else:
             messagebox.showerror("Ekspor Gagal", pesan, parent=self.root)
-
-    def _backup_database(self) -> None:
-        path = filedialog.asksaveasfilename(
-            parent=self.root,
-            title="Simpan Cadangan Basis Data SQLite",
-            defaultextension=".db",
-            initialfile="backup_stok_gudang.db",
-            filetypes=[("Basis Data SQLite", "*.db")],
-        )
-        if not path:
-            return
-        sukses, pesan = self.stok_service.backup_database(self.role_aktif, path)
-        if sukses:
-            self.logger.info("Backup database berhasil: %s", path)
-            messagebox.showinfo("Backup Berhasil", pesan, parent=self.root)
-        else:
-            messagebox.showerror("Backup Gagal", pesan, parent=self.root)
-
-    def _restore_database(self) -> None:
-        path = filedialog.askopenfilename(
-            parent=self.root,
-            title="Pilih Berkas Cadangan Basis Data SQLite",
-            filetypes=[("Basis Data SQLite", "*.db"), ("Semua Berkas", "*.*")],
-        )
-        if not path:
-            return
-        konfirmasi = messagebox.askyesno(
-            "Konfirmasi Restore",
-            "Memulihkan cadangan akan menimpa seluruh data stok dan riwayat saat ini. Lanjutkan?",
-            parent=self.root,
-        )
-        if not konfirmasi:
-            return
-
-        sukses, pesan = self.stok_service.restore_database(self.role_aktif, path)
-        if sukses:
-            self.logger.info("Restore database berhasil dari: %s", path)
-            self.segarkan_semua()
-            messagebox.showinfo("Restore Berhasil", pesan, parent=self.root)
-        else:
-            messagebox.showerror("Restore Gagal", pesan, parent=self.root)
-
-    def _tangani_error_tk(self, exc_type, exc_value, exc_tb) -> None:
-        self.logger.error(
-            "Kesalahan antarmuka Tkinter", exc_info=(exc_type, exc_value, exc_tb)
-        )
-        messagebox.showerror(
-            "Terjadi Kesalahan",
-            f"Terjadi galat tak terduga:\n{exc_value}\n\nRincian tercatat di berkas log.",
-            parent=self.root,
-        )
 
     def _ekspor_csv_mutasi(self) -> None:
         path = filedialog.asksaveasfilename(
@@ -642,10 +835,12 @@ class StokkuApp:
         )
 
     def _buka_ubah_pin(self) -> None:
-        UbahPinDialog(self.root, self.auth, self.role_aktif)
+        UbahPinDialog(self.root, self.auth, self.role_aktif, tema=self.tema_aktif)
 
     def _ganti_akun(self) -> None:
-        dialog = LoginDialog(self.root, self.auth, role_awal=self.role_aktif)
+        dialog = LoginDialog(
+            self.root, self.auth, role_awal=self.role_aktif, tema=self.tema_aktif
+        )
         self.root.wait_window(dialog)
         if dialog.hasil_role:
             self.terapkan_peran(dialog.hasil_role)
@@ -671,7 +866,9 @@ class StokkuApp:
         """Meminta login peran terlebih dahulu sebelum menjalankan loop utama GUI."""
         self._pasang_sigint_handler()
         self.root.withdraw()
-        dialog = LoginDialog(self.root, self.auth, role_awal=ROLE_OWNER)
+        dialog = LoginDialog(
+            self.root, self.auth, role_awal=ROLE_OWNER, tema=self.tema_aktif
+        )
         self.root.wait_window(dialog)
         if dialog.hasil_role is None:
             try:

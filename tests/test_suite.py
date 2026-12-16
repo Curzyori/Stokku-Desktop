@@ -304,6 +304,12 @@ class TestFase2BackendSuite(unittest.TestCase):
         self.assertTrue(log_path.exists())
         self.assertIn("Uji pencatatan log produksi", log_path.read_text(encoding="utf-8"))
 
+    def test_10_filter_hanya_kritis(self):
+        kritis = self.service.daftar_barang(ROLE_OWNER, hanya_kritis=True)
+        self.assertEqual(len(kritis), 1)
+        self.assertEqual(kritis[0]["kode_barang"], "ATK02")
+        self.assertEqual(kritis[0]["status"], "KRITIS")
+
 
 if __name__ == "__main__":
     unittest.main()
