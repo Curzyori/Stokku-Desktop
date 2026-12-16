@@ -1,5 +1,5 @@
 """
-Dialog Login Peran (Owner / Karyawan) & Ubah PIN Berbasis Tkinter (Pertemuan 11 & 12)
+Dialog Login Peran (Owner / Karyawan) & Ubah PIN Dual-Theme (Sesuai DESIGN.md)
 PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app.services.auth_service import ROLE_KARYAWAN, ROLE_OWNER, AuthService
+from app.ui.theme import THEMES, muat_ikon_logo
 
 
 def pusatkan_jendela(win: tk.Misc, lebar: int, tinggi: int) -> None:
@@ -25,14 +26,17 @@ class LoginDialog(tk.Toplevel):
         parent: tk.Misc,
         auth_service: AuthService,
         role_awal: str = ROLE_OWNER,
+        tema: str = "light",
     ) -> None:
         super().__init__(parent)
         self.auth_service = auth_service
+        self.tema = THEMES.get(tema, THEMES["light"])
         self.hasil_role: str | None = None
+        self._ikon_logo = muat_ikon_logo()
 
         self.title("Masuk Akun - Stokku Desktop")
         self.resizable(False, False)
-        self.configure(bg="#F1F5F9")
+        self.configure(bg=self.tema["canvas"])
 
         self.var_role = tk.StringVar(value=role_awal)
         self.var_pin = tk.StringVar()
@@ -40,8 +44,8 @@ class LoginDialog(tk.Toplevel):
 
         self._bangun_ui()
         self.update_idletasks()
-        tinggi_login = max(360, self.winfo_reqheight() + 16)
-        pusatkan_jendela(self, 390, tinggi_login)
+        tinggi_login = max(370, self.winfo_reqheight() + 16)
+        pusatkan_jendela(self, 400, tinggi_login)
 
         if parent.winfo_viewable():
             self.transient(parent)
@@ -61,35 +65,44 @@ class LoginDialog(tk.Toplevel):
         self.entry_pin.focus_set()
 
     def _bangun_ui(self) -> None:
-        header = tk.Frame(self, bg="#1E3A5F", padx=20, pady=14)
+        t = self.tema
+        header = tk.Frame(self, bg=t["brand"], padx=20, pady=14)
         header.pack(fill="x")
+
+        if self._ikon_logo is not None:
+            tk.Label(header, image=self._ikon_logo, bg=t["brand"]).pack(
+                side="left", padx=(0, 12)
+            )
+
+        teks_header = tk.Frame(header, bg=t["brand"])
+        teks_header.pack(side="left", fill="x")
         tk.Label(
-            header,
+            teks_header,
             text="Stokku Desktop",
-            font=("Segoe UI", 14, "bold"),
+            font=("Noto Sans", 14, "bold"),
             fg="#FFFFFF",
-            bg="#1E3A5F",
+            bg=t["brand"],
         ).pack(anchor="w")
         tk.Label(
-            header,
+            teks_header,
             text="Pilih peran dan masukkan PIN akses",
-            font=("Segoe UI", 9),
-            fg="#CBD5E1",
-            bg="#1E3A5F",
+            font=("Noto Sans", 9),
+            fg="#E5E7EB",
+            bg=t["brand"],
         ).pack(anchor="w")
 
-        body = tk.Frame(self, bg="#F1F5F9", padx=22, pady=16)
+        body = tk.Frame(self, bg=t["canvas"], padx=22, pady=16)
         body.pack(fill="both", expand=True)
 
         tk.Label(
             body,
             text="Peran Pengguna:",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F1F5F9",
-            fg="#0F172A",
+            font=("Noto Sans", 10, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
         ).pack(anchor="w")
 
-        frame_role = tk.Frame(body, bg="#F1F5F9", pady=6)
+        frame_role = tk.Frame(body, bg=t["canvas"], pady=6)
         frame_role.pack(fill="x")
         ttk.Radiobutton(
             frame_role,
@@ -107,23 +120,23 @@ class LoginDialog(tk.Toplevel):
         tk.Label(
             body,
             text="PIN Akses (4-6 digit):",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F1F5F9",
-            fg="#0F172A",
+            font=("Noto Sans", 10, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
         ).pack(anchor="w", pady=(8, 4))
 
         self.entry_pin = ttk.Entry(
-            body, textvariable=self.var_pin, show="•", font=("Segoe UI", 12)
+            body, textvariable=self.var_pin, show="•", font=("DejaVu Sans Mono", 12)
         )
         self.entry_pin.pack(fill="x", ipady=4)
 
         tk.Label(
             body,
             textvariable=self.var_error,
-            font=("Segoe UI", 9),
-            fg="#B91C1C",
-            bg="#F1F5F9",
-            wraplength=330,
+            font=("Noto Sans", 9),
+            fg=t["kritis_fg"],
+            bg=t["canvas"],
+            wraplength=350,
             justify="left",
         ).pack(anchor="w", pady=(6, 4))
 
@@ -131,17 +144,19 @@ class LoginDialog(tk.Toplevel):
             tk.Label(
                 body,
                 text="PIN bawaan awal: Owner 1234 | Karyawan 0000",
-                font=("Segoe UI", 8),
-                fg="#475569",
-                bg="#F1F5F9",
+                font=("Noto Sans", 8),
+                fg=t["ink_muted"],
+                bg=t["canvas"],
             ).pack(anchor="w", pady=(0, 10))
 
-        aksi = tk.Frame(body, bg="#F1F5F9")
-        aksi.pack(fill="x")
+        aksi = tk.Frame(body, bg=t["canvas"])
+        aksi.pack(fill="x", pady=(6, 0))
         ttk.Button(aksi, text="Batal", command=self._batal).pack(
             side="right", padx=(8, 0)
         )
-        ttk.Button(aksi, text="Masuk", command=self._proses_login).pack(side="right")
+        ttk.Button(
+            aksi, text="Masuk", style="Primary.TButton", command=self._proses_login
+        ).pack(side="right")
 
     def _proses_login(self) -> None:
         role = self.var_role.get()
@@ -168,14 +183,16 @@ class UbahPinDialog(tk.Toplevel):
         parent: tk.Misc,
         auth_service: AuthService,
         role_aktif: str,
+        tema: str = "light",
     ) -> None:
         super().__init__(parent)
         self.auth_service = auth_service
         self.role_aktif = role_aktif
+        self.tema = THEMES.get(tema, THEMES["light"])
 
         self.title("Ubah PIN Akses")
         self.resizable(False, False)
-        self.configure(bg="#F1F5F9")
+        self.configure(bg=self.tema["canvas"])
         self.transient(parent)
         self.grab_set()
 
@@ -192,18 +209,19 @@ class UbahPinDialog(tk.Toplevel):
         self.bind("<Escape>", lambda _e: self.destroy())
 
     def _bangun_ui(self) -> None:
-        body = tk.Frame(self, bg="#F1F5F9", padx=22, pady=18)
+        t = self.tema
+        body = tk.Frame(self, bg=t["canvas"], padx=22, pady=18)
         body.pack(fill="both", expand=True)
 
         tk.Label(
             body,
             text="Peran yang Diubah PIN-nya:",
-            font=("Segoe UI", 9, "bold"),
-            bg="#F1F5F9",
-            fg="#0F172A",
+            font=("Noto Sans", 9, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
         ).pack(anchor="w")
 
-        frame_target = tk.Frame(body, bg="#F1F5F9", pady=4)
+        frame_target = tk.Frame(body, bg=t["canvas"], pady=4)
         frame_target.pack(fill="x", pady=(0, 8))
         ttk.Radiobutton(
             frame_target, text="Karyawan", value=ROLE_KARYAWAN, variable=self.var_target
@@ -220,20 +238,22 @@ class UbahPinDialog(tk.Toplevel):
             tk.Label(
                 body,
                 text=label_teks,
-                font=("Segoe UI", 9, "bold"),
-                bg="#F1F5F9",
-                fg="#0F172A",
+                font=("Noto Sans", 9, "bold"),
+                bg=t["canvas"],
+                fg=t["ink"],
             ).pack(anchor="w", pady=(6, 2))
-            ttk.Entry(body, textvariable=var, show="•", font=("Segoe UI", 11)).pack(
-                fill="x", ipady=3
-            )
+            ttk.Entry(
+                body, textvariable=var, show="•", font=("DejaVu Sans Mono", 11)
+            ).pack(fill="x", ipady=3)
 
-        aksi = tk.Frame(body, bg="#F1F5F9", pady=14)
+        aksi = tk.Frame(body, bg=t["canvas"], pady=14)
         aksi.pack(fill="x")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
             side="right", padx=(8, 0)
         )
-        ttk.Button(aksi, text="Simpan PIN", command=self._simpan).pack(side="right")
+        ttk.Button(
+            aksi, text="Simpan PIN", style="Primary.TButton", command=self._simpan
+        ).pack(side="right")
 
     def _simpan(self) -> None:
         if self.var_pin_baru.get() != self.var_konfirmasi.get():

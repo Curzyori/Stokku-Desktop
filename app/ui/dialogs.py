@@ -1,5 +1,5 @@
 """
-Dialog Form Tambah/Ubah Barang dan Transaksi Mutasi Stok (Pertemuan 11 & 12)
+Dialog Form Tambah/Ubah Barang dan Transaksi Mutasi Stok Dual-Theme (Sesuai DESIGN.md)
 PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 
 from app.services.stok_service import StokService
 from app.ui.login_dialog import pusatkan_jendela
+from app.ui.theme import THEMES
 
 
 class BarangFormDialog(tk.Toplevel):
@@ -21,6 +22,7 @@ class BarangFormDialog(tk.Toplevel):
         mode: str = "tambah",
         barang: dict | None = None,
         on_sukses=None,
+        tema: str = "light",
     ) -> None:
         super().__init__(parent)
         self.stok_service = stok_service
@@ -28,11 +30,12 @@ class BarangFormDialog(tk.Toplevel):
         self.mode = mode
         self.barang = barang or {}
         self.on_sukses = on_sukses
+        self.tema = THEMES.get(tema, THEMES["light"])
 
-        judul = "Tambah Barang Baru" if mode == "tambah" else "Ubah Data Barang"
+        judul = "Tambah Produk Baru" if mode == "tambah" else "Ubah Data Produk"
         self.title(judul)
         self.resizable(False, False)
-        self.configure(bg="#F1F5F9")
+        self.configure(bg=self.tema["canvas"])
         self.transient(parent)
         self.grab_set()
 
@@ -48,13 +51,15 @@ class BarangFormDialog(tk.Toplevel):
         }
 
         self._bangun_ui()
-        tinggi = 440 if mode == "tambah" else 400
-        pusatkan_jendela(self, 420, tinggi)
+        self.update_idletasks()
+        tinggi = max(400, self.winfo_reqheight() + 16)
+        pusatkan_jendela(self, 440, tinggi)
         self.bind("<Return>", lambda _e: self._simpan())
         self.bind("<Escape>", lambda _e: self.destroy())
 
     def _bangun_ui(self) -> None:
-        body = tk.Frame(self, bg="#F1F5F9", padx=22, pady=16)
+        t = self.tema
+        body = tk.Frame(self, bg=t["canvas"], padx=22, pady=16)
         body.pack(fill="both", expand=True)
 
         daftar_field = [
@@ -73,12 +78,16 @@ class BarangFormDialog(tk.Toplevel):
             tk.Label(
                 body,
                 text=label_teks,
-                font=("Segoe UI", 9, "bold"),
-                bg="#F1F5F9",
-                fg="#0F172A",
+                font=("Noto Sans", 9, "bold"),
+                bg=t["canvas"],
+                fg=t["ink"],
             ).grid(row=baris_idx, column=0, sticky="w", pady=6, padx=(0, 12))
 
-            state = "readonly" if (key == "kode_barang" and self.mode == "ubah") else "normal"
+            state = (
+                "readonly"
+                if (key == "kode_barang" and self.mode == "ubah")
+                else "normal"
+            )
             entry = ttk.Entry(body, textvariable=self.vars[key], width=26, state=state)
             entry.grid(row=baris_idx, column=1, sticky="ew", pady=6)
             if baris_idx == 0 and state == "normal":
@@ -86,12 +95,14 @@ class BarangFormDialog(tk.Toplevel):
 
         body.grid_columnconfigure(1, weight=1)
 
-        aksi = tk.Frame(body, bg="#F1F5F9", pady=14)
+        aksi = tk.Frame(body, bg=t["canvas"], pady=14)
         aksi.grid(row=len(daftar_field), column=0, columnspan=2, sticky="ew")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
             side="right", padx=(8, 0)
         )
-        ttk.Button(aksi, text="Simpan", command=self._simpan).pack(side="right")
+        ttk.Button(
+            aksi, text="Simpan", style="Primary.TButton", command=self._simpan
+        ).pack(side="right")
 
     def _simpan(self) -> None:
         payload = {k: v.get() for k, v in self.vars.items()}
@@ -123,6 +134,7 @@ class MutasiDialog(tk.Toplevel):
         barang: dict,
         jenis: str = "MASUK",
         on_sukses=None,
+        tema: str = "light",
     ) -> None:
         super().__init__(parent)
         self.stok_service = stok_service
@@ -130,6 +142,7 @@ class MutasiDialog(tk.Toplevel):
         self.barang = barang
         self.jenis = jenis.upper()
         self.on_sukses = on_sukses
+        self.tema = THEMES.get(tema, THEMES["light"])
 
         judul = (
             "Transaksi Barang Masuk (Restock)"
@@ -138,7 +151,7 @@ class MutasiDialog(tk.Toplevel):
         )
         self.title(judul)
         self.resizable(False, False)
-        self.configure(bg="#F1F5F9")
+        self.configure(bg=self.tema["canvas"])
         self.transient(parent)
         self.grab_set()
 
@@ -147,62 +160,69 @@ class MutasiDialog(tk.Toplevel):
         self.var_ket = tk.StringVar(value=ket_default)
 
         self._bangun_ui()
-        pusatkan_jendela(self, 400, 280)
+        self.update_idletasks()
+        tinggi = max(290, self.winfo_reqheight() + 16)
+        pusatkan_jendela(self, 410, tinggi)
         self.bind("<Return>", lambda _e: self._proses())
         self.bind("<Escape>", lambda _e: self.destroy())
 
     def _bangun_ui(self) -> None:
-        warna_header = "#166534" if self.jenis == "MASUK" else "#9A3412"
+        t = self.tema
+        warna_header = t["brand"] if self.jenis == "MASUK" else t["accent"]
+        style_btn = "Primary.TButton" if self.jenis == "MASUK" else "Accent.TButton"
+
         header = tk.Frame(self, bg=warna_header, padx=18, pady=12)
         header.pack(fill="x")
         tk.Label(
             header,
             text=f"{self.barang['kode_barang']} - {self.barang['nama_barang']}",
-            font=("Segoe UI", 11, "bold"),
+            font=("Noto Sans", 11, "bold"),
             fg="#FFFFFF",
             bg=warna_header,
         ).pack(anchor="w")
         tk.Label(
             header,
             text=f"Sisa stok fisik saat ini: {self.barang['stok']} {self.barang['satuan']}",
-            font=("Segoe UI", 9),
-            fg="#F1F5F9",
+            font=("Noto Sans", 9),
+            fg="#F3F4F6",
             bg=warna_header,
         ).pack(anchor="w")
 
-        body = tk.Frame(self, bg="#F1F5F9", padx=20, pady=16)
+        body = tk.Frame(self, bg=t["canvas"], padx=20, pady=16)
         body.pack(fill="both", expand=True)
 
         tk.Label(
             body,
             text=f"Kuantitas {self.jenis.title()} ({self.barang['satuan']}):",
-            font=("Segoe UI", 9, "bold"),
-            bg="#F1F5F9",
-            fg="#0F172A",
+            font=("Noto Sans", 9, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
         ).pack(anchor="w", pady=(0, 4))
-        entry_jml = ttk.Entry(body, textvariable=self.var_jumlah, font=("Segoe UI", 11))
+        entry_jml = ttk.Entry(
+            body, textvariable=self.var_jumlah, font=("DejaVu Sans Mono", 11)
+        )
         entry_jml.pack(fill="x", ipady=3)
         entry_jml.focus_set()
 
         tk.Label(
             body,
             text="Keterangan:",
-            font=("Segoe UI", 9, "bold"),
-            bg="#F1F5F9",
-            fg="#0F172A",
+            font=("Noto Sans", 9, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
         ).pack(anchor="w", pady=(10, 4))
-        ttk.Entry(body, textvariable=self.var_ket, font=("Segoe UI", 10)).pack(
+        ttk.Entry(body, textvariable=self.var_ket, font=("Noto Sans", 10)).pack(
             fill="x", ipady=3
         )
 
-        aksi = tk.Frame(body, bg="#F1F5F9", pady=14)
+        aksi = tk.Frame(body, bg=t["canvas"], pady=14)
         aksi.pack(fill="x")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
             side="right", padx=(8, 0)
         )
-        ttk.Button(aksi, text="Simpan Transaksi", command=self._proses).pack(
-            side="right"
-        )
+        ttk.Button(
+            aksi, text="Simpan Transaksi", style=style_btn, command=self._proses
+        ).pack(side="right")
 
     def _proses(self) -> None:
         if self.jenis == "MASUK":
