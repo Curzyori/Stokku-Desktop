@@ -15,10 +15,13 @@ from app.database.db_manager import (
 from app.services.auth_service import ROLE_KARYAWAN, ROLE_OWNER, AuthService
 from app.services.stok_service import StokService
 from app.services.validator import (
+    MAX_HARGA,
     ValidationError,
     validasi_bilangan_bulat,
+    validasi_keterangan,
     validasi_kode_barang,
     validasi_pin,
+    validasi_teks,
 )
 from app.utils.logger import get_logger
 
@@ -354,6 +357,33 @@ class TestFase2BackendSuite(unittest.TestCase):
         profil_baru = self.service.get_profil_gudang()
         self.assertEqual(profil_baru["nama_gudang"], "Toko Berkah Jaya")
         self.assertEqual(profil_baru["nama_owner"], "Budi Santoso")
+
+    def test_14_validasi_format_angka_dan_batas_ketat(self):
+        self.assertEqual(validasi_bilangan_bulat("10.000", "Harga"), 10000)
+        self.assertEqual(validasi_bilangan_bulat("10,000", "Harga"), 10000)
+        for tidak_valid in (True, False, 10.5, "10.5", "10..000", "10,0.0", "10000abc"):
+            with self.assertRaises(ValidationError):
+                validasi_bilangan_bulat(tidak_valid, "Harga")
+
+        with self.assertRaises(ValidationError):
+            validasi_bilangan_bulat(MAX_HARGA + 1, "Harga", max_val=MAX_HARGA)
+
+        with self.assertRaises(ValidationError):
+            validasi_teks("Barang\nBaru", "Nama barang")
+
+        with self.assertRaises(ValidationError):
+            validasi_kode_barang("A")
+        with self.assertRaises(ValidationError):
+            validasi_kode_barang("A" * 25)
+
+        with self.assertRaises(ValidationError):
+            validasi_keterangan("x" * 151)
+
+        ok_sama, msg_sama = self.auth.ubah_pin(
+            ROLE_OWNER, ROLE_OWNER, DEFAULT_PIN_OWNER, DEFAULT_PIN_OWNER
+        )
+        self.assertFalse(ok_sama)
+        self.assertIn("tidak boleh sama", msg_sama)
 
 
 if __name__ == "__main__":

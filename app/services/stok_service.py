@@ -9,9 +9,11 @@ import sqlite3
 from app.database.db_manager import DatabaseManager
 from app.services.auth_service import AuthService
 from app.services.validator import (
+    MAX_STOK,
     ValidationError,
     validasi_bilangan_bulat,
     validasi_data_barang,
+    validasi_keterangan,
     validasi_role,
     validasi_stok_keluar,
     validasi_teks,
@@ -91,7 +93,7 @@ class StokService:
                 f"Barang '{data_valid['nama_barang']}' ({data_valid['kode_barang']}) "
                 "berhasil ditambahkan."
             )
-        except (ValidationError, PermissionError, ValueError) as err:
+        except (ValidationError, PermissionError, ValueError, OverflowError) as err:
             return False, str(err)
 
     def ubah_barang(self, role: str, barang_id: int, data: dict) -> tuple[bool, str]:
@@ -104,7 +106,7 @@ class StokService:
             if not berhasil:
                 return False, "Barang tidak ditemukan di basis data."
             return True, f"Data barang '{data_valid['nama_barang']}' berhasil diperbarui."
-        except (ValidationError, PermissionError, ValueError) as err:
+        except (ValidationError, PermissionError, ValueError, OverflowError) as err:
             return False, str(err)
 
     def hapus_barang(self, role: str, barang_id: int) -> tuple[bool, str]:
@@ -131,19 +133,22 @@ class StokService:
         try:
             role_bersih = validasi_role(role)
             self.auth.pastikan_izin(role_bersih, "transaksi_mutasi")
-            kuantitas = validasi_bilangan_bulat(jumlah, "Jumlah barang masuk", min_val=1)
+            kuantitas = validasi_bilangan_bulat(
+                jumlah, "Jumlah barang masuk", min_val=1, max_val=MAX_STOK
+            )
+            ket_valid = validasi_keterangan(keterangan)
             hasil = self.db.catat_mutasi(
                 barang_id=barang_id,
                 jenis="MASUK",
                 kuantitas=kuantitas,
                 pelaku=role_bersih,
-                keterangan=keterangan,
+                keterangan=ket_valid,
             )
             return True, (
                 f"Stok {hasil['nama_barang']} bertambah {kuantitas} {hasil['satuan']}. "
                 f"Sisa stok saat ini: {hasil['stok_sesudah']} {hasil['satuan']}."
             )
-        except (ValidationError, PermissionError, ValueError) as err:
+        except (ValidationError, PermissionError, ValueError, OverflowError) as err:
             return False, str(err)
 
     def transaksi_keluar(
@@ -157,7 +162,10 @@ class StokService:
         try:
             role_bersih = validasi_role(role)
             self.auth.pastikan_izin(role_bersih, "transaksi_mutasi")
-            kuantitas = validasi_bilangan_bulat(jumlah, "Jumlah barang keluar", min_val=1)
+            kuantitas = validasi_bilangan_bulat(
+                jumlah, "Jumlah barang keluar", min_val=1, max_val=MAX_STOK
+            )
+            ket_valid = validasi_keterangan(keterangan)
             barang = self.db.get_barang_by_id(barang_id)
             if barang is None:
                 return False, "Barang tidak ditemukan di basis data."
@@ -170,13 +178,13 @@ class StokService:
                 jenis="KELUAR",
                 kuantitas=kuantitas,
                 pelaku=role_bersih,
-                keterangan=keterangan,
+                keterangan=ket_valid,
             )
             return True, (
                 f"Stok {hasil['nama_barang']} berkurang {kuantitas} {hasil['satuan']}. "
                 f"Sisa stok saat ini: {hasil['stok_sesudah']} {hasil['satuan']}."
             )
-        except (ValidationError, PermissionError, ValueError) as err:
+        except (ValidationError, PermissionError, ValueError, OverflowError) as err:
             return False, str(err)
 
     def riwayat_mutasi(
@@ -207,8 +215,8 @@ class StokService:
         try:
             role_bersih = validasi_role(role)
             self.auth.pastikan_izin(role_bersih, "kelola_profil")
-            gudang_bersih = validasi_teks(nama_gudang, "Nama gudang")
-            owner_bersih = validasi_teks(nama_owner, "Nama pemilik")
+            gudang_bersih = validasi_teks(nama_gudang, "Nama gudang", max_len=80)
+            owner_bersih = validasi_teks(nama_owner, "Nama pemilik", max_len=80)
             self.db.update_profil_gudang(gudang_bersih, owner_bersih)
             return True, "Profil gudang berhasil diperbarui."
         except (ValidationError, PermissionError, ValueError, sqlite3.Error) as err:
@@ -235,8 +243,8 @@ class StokService:
         try:
             role_bersih = validasi_role(role)
             self.auth.pastikan_izin(role_bersih, "kelola_profil")
-            gudang_bersih = validasi_teks(nama_gudang, "Nama gudang")
-            owner_bersih = validasi_teks(nama_owner, "Nama pemilik")
+            gudang_bersih = validasi_teks(nama_gudang, "Nama gudang", max_len=80)
+            owner_bersih = validasi_teks(nama_owner, "Nama pemilik", max_len=80)
             self.db.update_profil_gudang(gudang_bersih, owner_bersih)
             return True, "Profil gudang berhasil diperbarui."
         except (ValidationError, PermissionError, ValueError, sqlite3.Error) as err:
