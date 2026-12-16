@@ -3,6 +3,9 @@ Modul Layanan Inventaris, Mutasi Stok, dan Ringkasan Aset (Pertemuan 9 & 10)
 PIC: YUKEN VELINO (15260767) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
+from pathlib import Path
+import sqlite3
+
 from app.database.db_manager import DatabaseManager
 from app.services.auth_service import AuthService
 from app.services.validator import (
@@ -173,3 +176,23 @@ class StokService:
         """Mengambil daftar riwayat transaksi mutasi dengan filter opsional."""
         self.auth.pastikan_izin(role, "lihat_riwayat")
         return self.db.get_riwayat_mutasi(filter_jenis=filter_jenis)
+
+    def backup_database(self, role: str, path_tujuan: str | Path) -> tuple[bool, str]:
+        """Mencadangkan basis data ke berkas tujuan (khusus Owner)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "backup_restore")
+            tujuan = self.db.backup_database(path_tujuan)
+            return True, f"Cadangan basis data berhasil disimpan ke {tujuan.name}."
+        except (ValidationError, PermissionError, ValueError, sqlite3.Error, OSError) as err:
+            return False, str(err)
+
+    def restore_database(self, role: str, path_sumber: str | Path) -> tuple[bool, str]:
+        """Memulihkan basis data dari berkas cadangan (khusus Owner)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "backup_restore")
+            self.db.restore_database(path_sumber)
+            return True, "Basis data berhasil dipulihkan dari berkas cadangan."
+        except (ValidationError, PermissionError, ValueError, sqlite3.Error, OSError) as err:
+            return False, str(err)

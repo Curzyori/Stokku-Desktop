@@ -24,6 +24,7 @@ ENV/
 *.db
 *.sqlite3
 stok_gudang.db
+logs/
 
 # OS generated files
 .DS_Store
