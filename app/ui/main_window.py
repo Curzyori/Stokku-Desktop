@@ -15,6 +15,7 @@ from app.services.stok_service import StokService
 from app.ui.dialogs import BarangFormDialog, MutasiDialog
 from app.ui.login_dialog import LoginDialog, UbahPinDialog, pusatkan_jendela
 from app.ui.table_view import RiwayatTableView, StokTableView, format_rupiah
+from app.utils.logger import DEFAULT_LOG_PATH, get_logger
 
 
 class StokkuApp:
@@ -24,7 +25,9 @@ class StokkuApp:
         self,
         db_path: str | Path = DEFAULT_DB_PATH,
         role_awal: str | None = None,
+        log_path: str | Path = DEFAULT_LOG_PATH,
     ) -> None:
+        self.logger = get_logger(log_path=log_path)
         self.db = DatabaseManager(db_path)
         self.db.init_db(seed_awal=True)
         self.auth = AuthService(self.db)
@@ -35,6 +38,7 @@ class StokkuApp:
         self.filter_riwayat_aktif: str = "SEMUA"
 
         self.root = tk.Tk()
+        self.root.report_callback_exception = self._tangani_error_tk
         self.root.title("Stokku Desktop - Sistem Manajemen Stok Gudang UMKM")
         self.root.configure(bg="#F1F5F9")
         self.root.minsize(980, 620)
@@ -258,6 +262,12 @@ class StokkuApp:
         ).pack(side="left", padx=(0, 8))
         ttk.Button(
             aksi, text="Ekspor Mutasi (CSV)", command=self._ekspor_csv_mutasi
+        ).pack(side="left", padx=(0, 8))
+        ttk.Button(
+            aksi, text="Backup DB", command=self._backup_database
+        ).pack(side="left", padx=(0, 8))
+        ttk.Button(
+            aksi, text="Restore DB", command=self._restore_database
         ).pack(side="left")
 
         panel_stat = tk.LabelFrame(
@@ -511,6 +521,57 @@ class StokkuApp:
         else:
             messagebox.showerror("Ekspor Gagal", pesan, parent=self.root)
 
+    def _backup_database(self) -> None:
+        path = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="Simpan Cadangan Basis Data SQLite",
+            defaultextension=".db",
+            initialfile="backup_stok_gudang.db",
+            filetypes=[("Basis Data SQLite", "*.db")],
+        )
+        if not path:
+            return
+        sukses, pesan = self.stok_service.backup_database(self.role_aktif, path)
+        if sukses:
+            self.logger.info("Backup database berhasil: %s", path)
+            messagebox.showinfo("Backup Berhasil", pesan, parent=self.root)
+        else:
+            messagebox.showerror("Backup Gagal", pesan, parent=self.root)
+
+    def _restore_database(self) -> None:
+        path = filedialog.askopenfilename(
+            parent=self.root,
+            title="Pilih Berkas Cadangan Basis Data SQLite",
+            filetypes=[("Basis Data SQLite", "*.db"), ("Semua Berkas", "*.*")],
+        )
+        if not path:
+            return
+        konfirmasi = messagebox.askyesno(
+            "Konfirmasi Restore",
+            "Memulihkan cadangan akan menimpa seluruh data stok dan riwayat saat ini. Lanjutkan?",
+            parent=self.root,
+        )
+        if not konfirmasi:
+            return
+
+        sukses, pesan = self.stok_service.restore_database(self.role_aktif, path)
+        if sukses:
+            self.logger.info("Restore database berhasil dari: %s", path)
+            self.segarkan_semua()
+            messagebox.showinfo("Restore Berhasil", pesan, parent=self.root)
+        else:
+            messagebox.showerror("Restore Gagal", pesan, parent=self.root)
+
+    def _tangani_error_tk(self, exc_type, exc_value, exc_tb) -> None:
+        self.logger.error(
+            "Kesalahan antarmuka Tkinter", exc_info=(exc_type, exc_value, exc_tb)
+        )
+        messagebox.showerror(
+            "Terjadi Kesalahan",
+            f"Terjadi galat tak terduga:\n{exc_value}\n\nRincian tercatat di berkas log.",
+            parent=self.root,
+        )
+
     def _ekspor_csv_mutasi(self) -> None:
         path = filedialog.asksaveasfilename(
             parent=self.root,
@@ -528,6 +589,57 @@ class StokkuApp:
             messagebox.showinfo("Ekspor Berhasil", pesan, parent=self.root)
         else:
             messagebox.showerror("Ekspor Gagal", pesan, parent=self.root)
+
+    def _backup_database(self) -> None:
+        path = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="Simpan Cadangan Basis Data SQLite",
+            defaultextension=".db",
+            initialfile="backup_stok_gudang.db",
+            filetypes=[("Basis Data SQLite", "*.db")],
+        )
+        if not path:
+            return
+        sukses, pesan = self.stok_service.backup_database(self.role_aktif, path)
+        if sukses:
+            self.logger.info("Backup database berhasil: %s", path)
+            messagebox.showinfo("Backup Berhasil", pesan, parent=self.root)
+        else:
+            messagebox.showerror("Backup Gagal", pesan, parent=self.root)
+
+    def _restore_database(self) -> None:
+        path = filedialog.askopenfilename(
+            parent=self.root,
+            title="Pilih Berkas Cadangan Basis Data SQLite",
+            filetypes=[("Basis Data SQLite", "*.db"), ("Semua Berkas", "*.*")],
+        )
+        if not path:
+            return
+        konfirmasi = messagebox.askyesno(
+            "Konfirmasi Restore",
+            "Memulihkan cadangan akan menimpa seluruh data stok dan riwayat saat ini. Lanjutkan?",
+            parent=self.root,
+        )
+        if not konfirmasi:
+            return
+
+        sukses, pesan = self.stok_service.restore_database(self.role_aktif, path)
+        if sukses:
+            self.logger.info("Restore database berhasil dari: %s", path)
+            self.segarkan_semua()
+            messagebox.showinfo("Restore Berhasil", pesan, parent=self.root)
+        else:
+            messagebox.showerror("Restore Gagal", pesan, parent=self.root)
+
+    def _tangani_error_tk(self, exc_type, exc_value, exc_tb) -> None:
+        self.logger.error(
+            "Kesalahan antarmuka Tkinter", exc_info=(exc_type, exc_value, exc_tb)
+        )
+        messagebox.showerror(
+            "Terjadi Kesalahan",
+            f"Terjadi galat tak terduga:\n{exc_value}\n\nRincian tercatat di berkas log.",
+            parent=self.root,
+        )
 
     def _buka_ubah_pin(self) -> None:
         UbahPinDialog(self.root, self.auth, self.role_aktif)

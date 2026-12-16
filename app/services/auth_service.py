@@ -27,6 +27,7 @@ HAK_AKSES = {
         "lihat_riwayat": True,
         "akses_laporan_pandas": True,
         "ubah_pin": True,
+        "backup_restore": True,
     },
     ROLE_KARYAWAN: {
         "lihat_harga_beli": False,
@@ -36,6 +37,7 @@ HAK_AKSES = {
         "lihat_riwayat": True,
         "akses_laporan_pandas": False,
         "ubah_pin": False,
+        "backup_restore": False,
     },
 }
 

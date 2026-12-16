@@ -20,6 +20,7 @@ from app.services.validator import (
     validasi_kode_barang,
     validasi_pin,
 )
+from app.utils.logger import get_logger
 
 
 class TestFase2BackendSuite(unittest.TestCase):
@@ -263,6 +264,45 @@ class TestFase2BackendSuite(unittest.TestCase):
         ok_terkunci, pesan_kunci = self.auth.verifikasi_login(ROLE_OWNER, "5566")
         self.assertFalse(ok_terkunci)
         self.assertIn("Tunggu", pesan_kunci)
+
+    def test_08_wal_mode_dan_backup_restore_db(self):
+        with self.db._buka_koneksi() as conn:
+            mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+        self.assertEqual(str(mode).lower(), "wal")
+
+        backup_path = Path(self._tmp_dir.name) / "cadangan.db"
+        self.assertFalse(self.service.backup_database(ROLE_KARYAWAN, backup_path)[0])
+        ok_bak, _ = self.service.backup_database(ROLE_OWNER, backup_path)
+        self.assertTrue(ok_bak)
+        self.assertTrue(backup_path.exists())
+
+        # Hapus salah satu barang lalu pulihkan dari cadangan
+        atk01 = self.db.get_barang_by_kode("ATK01")
+        self.assertTrue(self.service.hapus_barang(ROLE_OWNER, atk01["id"])[0])
+        self.assertIsNone(self.db.get_barang_by_kode("ATK01"))
+
+        # Berkas korup ditolak tanpa merusak database aktif
+        korup_path = Path(self._tmp_dir.name) / "korup.db"
+        korup_path.write_text("bukan database sqlite", encoding="utf-8")
+        self.assertFalse(self.service.restore_database(ROLE_OWNER, korup_path)[0])
+        self.assertIsNone(self.db.get_barang_by_kode("ATK01"))
+
+        # Restore valid memulihkan ATK01
+        self.assertFalse(self.service.restore_database(ROLE_KARYAWAN, backup_path)[0])
+        ok_res, _ = self.service.restore_database(ROLE_OWNER, backup_path)
+        self.assertTrue(ok_res)
+        self.assertIsNotNone(self.db.get_barang_by_kode("ATK01"))
+
+    def test_09_rotating_logger(self):
+        log_path = Path(self._tmp_dir.name) / "stokku_test.log"
+        logger = get_logger("stokku_test_suite", log_path=log_path)
+        logger.info("Uji pencatatan log produksi")
+        for h in list(logger.handlers):
+            h.flush()
+            h.close()
+            logger.removeHandler(h)
+        self.assertTrue(log_path.exists())
+        self.assertIn("Uji pencatatan log produksi", log_path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

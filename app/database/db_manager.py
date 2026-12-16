@@ -95,9 +95,10 @@ class DatabaseManager:
         self.db_path = Path(db_path)
 
     def get_connection(self) -> sqlite3.Connection:
-        """Membuka koneksi SQLite dengan Row factory dan foreign key aktif."""
+        """Membuka koneksi SQLite dengan Row factory, timeout sibuk, dan foreign key aktif."""
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 5000")
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
@@ -115,6 +116,7 @@ class DatabaseManager:
         sekarang = _waktu_sekarang()
 
         with self._buka_koneksi() as conn:
+            conn.execute("PRAGMA journal_mode = WAL")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS barang (
@@ -345,6 +347,52 @@ class DatabaseManager:
         finally:
             conn.close()
 
+    def backup_database(self, path_tujuan: str | Path) -> Path:
+        """Membuat salinan cadangan basis data secara konsisten memakai API backup SQLite."""
+        tujuan = Path(path_tujuan)
+        tujuan.parent.mkdir(parents=True, exist_ok=True)
+        src = self.get_connection()
+        dst = sqlite3.connect(tujuan)
+        try:
+            src.backup(dst)
+            return tujuan
+        finally:
+            dst.close()
+            src.close()
+
+    def restore_database(self, path_sumber: str | Path) -> None:
+        """Memulihkan basis data dari berkas cadangan SQLite yang valid."""
+        sumber = Path(path_sumber)
+        if not sumber.is_file():
+            raise ValueError("Berkas cadangan tidak ditemukan.")
+
+        src = sqlite3.connect(sumber)
+        try:
+            tabel = {
+                row[0]
+                for row in src.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            wajib = {"barang", "riwayat_transaksi", "pengaturan_akses"}
+            if not wajib.issubset(tabel):
+                raise ValueError(
+                    "Berkas bukan cadangan Stokku Desktop yang valid."
+                )
+
+            dst = self.get_connection()
+            try:
+                src.backup(dst)
+                dst.commit()
+            finally:
+                dst.close()
+        except sqlite3.DatabaseError as err:
+            raise ValueError(
+                "Berkas cadangan rusak atau bukan basis data SQLite yang valid."
+            ) from err
+        finally:
+            src.close()
+
     def hapus_barang(self, barang_id: int) -> bool:
         """Menghapus barang berdasarkan ID beserta riwayat terkait (cascade)."""
         conn = self.get_connection()
@@ -357,6 +405,52 @@ class DatabaseManager:
             raise
         finally:
             conn.close()
+
+    def backup_database(self, path_tujuan: str | Path) -> Path:
+        """Membuat salinan cadangan basis data secara konsisten memakai API backup SQLite."""
+        tujuan = Path(path_tujuan)
+        tujuan.parent.mkdir(parents=True, exist_ok=True)
+        src = self.get_connection()
+        dst = sqlite3.connect(tujuan)
+        try:
+            src.backup(dst)
+            return tujuan
+        finally:
+            dst.close()
+            src.close()
+
+    def restore_database(self, path_sumber: str | Path) -> None:
+        """Memulihkan basis data dari berkas cadangan SQLite yang valid."""
+        sumber = Path(path_sumber)
+        if not sumber.is_file():
+            raise ValueError("Berkas cadangan tidak ditemukan.")
+
+        src = sqlite3.connect(sumber)
+        try:
+            tabel = {
+                row[0]
+                for row in src.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            wajib = {"barang", "riwayat_transaksi", "pengaturan_akses"}
+            if not wajib.issubset(tabel):
+                raise ValueError(
+                    "Berkas bukan cadangan Stokku Desktop yang valid."
+                )
+
+            dst = self.get_connection()
+            try:
+                src.backup(dst)
+                dst.commit()
+            finally:
+                dst.close()
+        except sqlite3.DatabaseError as err:
+            raise ValueError(
+                "Berkas cadangan rusak atau bukan basis data SQLite yang valid."
+            ) from err
+        finally:
+            src.close()
 
     def catat_mutasi(
         self,
@@ -486,3 +580,49 @@ class DatabaseManager:
             raise
         finally:
             conn.close()
+
+    def backup_database(self, path_tujuan: str | Path) -> Path:
+        """Membuat salinan cadangan basis data secara konsisten memakai API backup SQLite."""
+        tujuan = Path(path_tujuan)
+        tujuan.parent.mkdir(parents=True, exist_ok=True)
+        src = self.get_connection()
+        dst = sqlite3.connect(tujuan)
+        try:
+            src.backup(dst)
+            return tujuan
+        finally:
+            dst.close()
+            src.close()
+
+    def restore_database(self, path_sumber: str | Path) -> None:
+        """Memulihkan basis data dari berkas cadangan SQLite yang valid."""
+        sumber = Path(path_sumber)
+        if not sumber.is_file():
+            raise ValueError("Berkas cadangan tidak ditemukan.")
+
+        src = sqlite3.connect(sumber)
+        try:
+            tabel = {
+                row[0]
+                for row in src.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            wajib = {"barang", "riwayat_transaksi", "pengaturan_akses"}
+            if not wajib.issubset(tabel):
+                raise ValueError(
+                    "Berkas bukan cadangan Stokku Desktop yang valid."
+                )
+
+            dst = self.get_connection()
+            try:
+                src.backup(dst)
+                dst.commit()
+            finally:
+                dst.close()
+        except sqlite3.DatabaseError as err:
+            raise ValueError(
+                "Berkas cadangan rusak atau bukan basis data SQLite yang valid."
+            ) from err
+        finally:
+            src.close()
