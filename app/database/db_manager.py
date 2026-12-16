@@ -3,9 +3,12 @@ Modul Manajemen Basis Data SQLite3 Permanen (Pertemuan 10)
 PIC: YUKEN VELINO (15260767) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
+from contextlib import contextmanager
 from datetime import datetime
 import hashlib
+import hmac
 from pathlib import Path
+import secrets
 import sqlite3
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "stok_gudang.db"
@@ -46,10 +49,39 @@ DATA_AWAL = [
 ]
 
 
-def hash_pin(pin: str, role: str) -> str:
-    """Menghasilkan hash SHA-256 untuk PIN berdasarkan peran."""
-    payload = f"stokku-v2:{role.strip().upper()}:{pin.strip()}"
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+PBKDF2_ITERATIONS = 200_000
+
+
+def hash_pin(pin: str, role: str, salt: str | None = None) -> str:
+    """Menghasilkan hash PBKDF2-HMAC-SHA256 dengan salt acak per peran."""
+    salt_hex = salt or secrets.token_hex(16)
+    payload = f"stokku-v2:{role.strip().upper()}:{pin.strip()}".encode("utf-8")
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", payload, bytes.fromhex(salt_hex), PBKDF2_ITERATIONS
+    ).hex()
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt_hex}${digest}"
+
+
+def verifikasi_hash_pin(pin: str, role: str, hash_tersimpan: str) -> bool:
+    """Memverifikasi PIN terhadap hash PBKDF2 (atau format SHA-256 lama)."""
+    if hash_tersimpan.startswith("pbkdf2_sha256$"):
+        bagian = hash_tersimpan.split("$")
+        if len(bagian) != 4:
+            return False
+        _, iter_str, salt_hex, digest_tersimpan = bagian
+        try:
+            iterasi = int(iter_str)
+            salt_bytes = bytes.fromhex(salt_hex)
+        except ValueError:
+            return False
+        payload = f"stokku-v2:{role.strip().upper()}:{pin.strip()}".encode("utf-8")
+        digest_input = hashlib.pbkdf2_hmac(
+            "sha256", payload, salt_bytes, iterasi
+        ).hex()
+        return hmac.compare_digest(digest_tersimpan, digest_input)
+
+    payload_lama = f"stokku-v2:{role.strip().upper()}:{pin.strip()}".encode("utf-8")
+    return hmac.compare_digest(hash_tersimpan, hashlib.sha256(payload_lama).hexdigest())
 
 
 def _waktu_sekarang() -> str:
@@ -69,12 +101,20 @@ class DatabaseManager:
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
+    @contextmanager
+    def _buka_koneksi(self):
+        conn = self.get_connection()
+        try:
+            yield conn
+        finally:
+            conn.close()
+
     def init_db(self, seed_awal: bool = True) -> None:
         """Membuat skema tabel dan mengisi data awal bila basis data masih kosong."""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         sekarang = _waktu_sekarang()
 
-        with self.get_connection() as conn:
+        with self._buka_koneksi() as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS barang (
@@ -176,7 +216,7 @@ class DatabaseManager:
     def get_semua_barang(self, kata_kunci: str = "") -> list[dict]:
         """Mengambil daftar barang, opsional disaring berdasarkan kode atau nama."""
         kunci = kata_kunci.strip()
-        with self.get_connection() as conn:
+        with self._buka_koneksi() as conn:
             if kunci:
                 pola = f"%{kunci}%"
                 rows = conn.execute(
@@ -193,14 +233,14 @@ class DatabaseManager:
 
     def get_barang_by_id(self, barang_id: int) -> dict | None:
         """Mengambil satu data barang berdasarkan ID."""
-        with self.get_connection() as conn:
+        with self._buka_koneksi() as conn:
             row = conn.execute("SELECT * FROM barang WHERE id = ?", (barang_id,)).fetchone()
             return dict(row) if row else None
 
     def get_barang_by_kode(self, kode_barang: str) -> dict | None:
         """Mengambil satu data barang berdasarkan kode (case-insensitive)."""
         kode = kode_barang.strip().upper()
-        with self.get_connection() as conn:
+        with self._buka_koneksi() as conn:
             row = conn.execute(
                 "SELECT * FROM barang WHERE UPPER(kode_barang) = ?", (kode,)
             ).fetchone()
@@ -403,7 +443,7 @@ class DatabaseManager:
     def get_riwayat_mutasi(self, filter_jenis: str = "SEMUA") -> list[dict]:
         """Mengambil riwayat transaksi mutasi dengan filter jenis opsional."""
         jenis = filter_jenis.strip().upper()
-        with self.get_connection() as conn:
+        with self._buka_koneksi() as conn:
             if jenis in ("MASUK", "KELUAR"):
                 rows = conn.execute(
                     """
@@ -422,7 +462,7 @@ class DatabaseManager:
     def get_pin_hash(self, role: str) -> str | None:
         """Mengambil hash PIN tersimpan untuk peran tertentu."""
         role_bersih = role.strip().upper()
-        with self.get_connection() as conn:
+        with self._buka_koneksi() as conn:
             row = conn.execute(
                 "SELECT pin_hash FROM pengaturan_akses WHERE role = ?",
                 (role_bersih,),

@@ -45,6 +45,7 @@ class LoginDialog(tk.Toplevel):
 
         self.protocol("WM_DELETE_WINDOW", self._batal)
         self.bind("<Return>", lambda _e: self._proses_login())
+        self.bind("<Escape>", lambda _e: self._batal())
         self.entry_pin.focus_set()
 
     def _bangun_ui(self) -> None:
@@ -114,13 +115,14 @@ class LoginDialog(tk.Toplevel):
             justify="left",
         ).pack(anchor="w", pady=(6, 4))
 
-        tk.Label(
-            body,
-            text="PIN bawaan awal: Owner 1234 | Karyawan 0000",
-            font=("Segoe UI", 8),
-            fg="#64748B",
-            bg="#F1F5F9",
-        ).pack(anchor="w", pady=(0, 10))
+        if self.auth_service.masih_pakai_pin_bawaan():
+            tk.Label(
+                body,
+                text="PIN bawaan awal: Owner 1234 | Karyawan 0000",
+                font=("Segoe UI", 8),
+                fg="#475569",
+                bg="#F1F5F9",
+            ).pack(anchor="w", pady=(0, 10))
 
         aksi = tk.Frame(body, bg="#F1F5F9")
         aksi.pack(fill="x")
@@ -173,6 +175,7 @@ class UbahPinDialog(tk.Toplevel):
         self._bangun_ui()
         pusatkan_jendela(self, 380, 330)
         self.bind("<Return>", lambda _e: self._simpan())
+        self.bind("<Escape>", lambda _e: self.destroy())
 
     def _bangun_ui(self) -> None:
         body = tk.Frame(self, bg="#F1F5F9", padx=22, pady=18)
