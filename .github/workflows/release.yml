@@ -60,11 +60,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Pasang Tkinter (Linux)
+      - name: Pasang Tkinter & Xvfb (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk
+          sudo apt-get install -y python3-tk xvfb
 
       - name: Pasang dependensi & PyInstaller
         run: |
@@ -91,6 +91,63 @@ jobs:
             --name Stokku-Desktop-Linux-x64 \
             --add-data "docs/assets/logo_stokku_icon.png:docs/assets" \
             main.py
+
+      - name: Smoke Test Windows (.exe)
+        if: runner.os == 'Windows'
+        run: |
+          $p = Start-Process -FilePath ".\dist\Stokku-Desktop-Windows-x64.exe" -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited) {
+            Write-Error "Binary Windows berhenti prematur dengan exit code $($p.ExitCode)"
+            exit 1
+          }
+          Stop-Process -Id $p.Id -Force
+          if (-not (Test-Path ".\dist\stok_gudang.db")) {
+            Write-Error "stok_gudang.db tidak terbentuk saat startup di Windows"
+            exit 1
+          }
+          Remove-Item -Force ".\dist\stok_gudang.db*" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force ".\dist\logs" -ErrorAction SilentlyContinue
+          Write-Host "Smoke test Windows OK"
+
+      - name: Smoke Test macOS (.app)
+        if: runner.os == 'macOS'
+        run: |
+          ./dist/Stokku-Desktop.app/Contents/MacOS/Stokku-Desktop &
+          PID=$!
+          sleep 8
+          if ! kill -0 "$PID" 2>/dev/null; then
+            echo "Binary macOS berhenti prematur!" >&2
+            exit 1
+          fi
+          kill "$PID" 2>/dev/null || true
+          wait "$PID" 2>/dev/null || true
+          DB_PATH="$HOME/Library/Application Support/StokkuDesktop/stok_gudang.db"
+          test -f "$DB_PATH" || { echo "stok_gudang.db tidak terbentuk di macOS ($DB_PATH)" >&2; exit 1; }
+          rm -rf "$HOME/Library/Application Support/StokkuDesktop"
+          echo "Smoke test macOS OK"
+
+      - name: Smoke Test Linux (binary)
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x dist/Stokku-Desktop-Linux-x64
+          Xvfb :99 -screen 0 1280x800x24 &
+          XVFB_PID=$!
+          sleep 2
+          DISPLAY=:99 ./dist/Stokku-Desktop-Linux-x64 &
+          PID=$!
+          sleep 8
+          if ! kill -0 "$PID" 2>/dev/null; then
+            kill "$XVFB_PID" 2>/dev/null || true
+            echo "Binary Linux berhenti prematur!" >&2
+            exit 1
+          fi
+          kill "$PID" 2>/dev/null || true
+          wait "$PID" 2>/dev/null || true
+          kill "$XVFB_PID" 2>/dev/null || true
+          test -f dist/stok_gudang.db || { echo "stok_gudang.db tidak terbentuk di Linux" >&2; exit 1; }
+          rm -rf dist/stok_gudang.db* dist/logs
+          echo "Smoke test Linux OK"
 
       - name: Unggah artefak build
         uses: actions/upload-artifact@v4
