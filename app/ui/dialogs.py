@@ -355,3 +355,98 @@ class MutasiDialog(tk.Toplevel):
         if self.on_sukses:
             self.on_sukses()
         self.destroy()
+
+
+class ProfilGudangDialog(tk.Toplevel):
+    """Dialog pembaruan nama gudang dan nama pemilik usaha (khusus Owner)."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        stok_service: StokService,
+        role: str,
+        tema: str = "light",
+        on_sukses=None,
+    ) -> None:
+        super().__init__(parent)
+        self.stok_service = stok_service
+        self.role = role
+        self.tema = tema
+        self.on_sukses = on_sukses
+
+        t = THEMES[tema]
+        profil = self.stok_service.get_profil_gudang()
+        self.var_gudang = tk.StringVar(value=profil["nama_gudang"])
+        self.var_owner = tk.StringVar(value=profil["nama_owner"])
+
+        self.title("Profil Gudang")
+        self.resizable(False, False)
+        self.configure(bg=t["canvas"])
+        self.transient(parent)
+        self.grab_set()
+
+        self._bangun_ui()
+        self.update_idletasks()
+        tinggi = max(self.winfo_reqheight(), 250)
+        pusatkan_jendela(self, 400, tinggi)
+        self.bind("<Return>", lambda _e: self._simpan())
+        self.bind("<Escape>", lambda _e: self.destroy())
+
+    def _bangun_ui(self) -> None:
+        t = THEMES[self.tema]
+        header = tk.Frame(self, bg=t["heading_bg"], padx=20, pady=12)
+        header.pack(fill="x")
+        tk.Label(
+            header,
+            text="Profil Gudang & Pemilik",
+            font=("Noto Sans", 12, "bold"),
+            fg=t["heading_fg"],
+            bg=t["heading_bg"],
+        ).pack(anchor="w")
+
+        body = tk.Frame(self, bg=t["canvas"], padx=20, pady=16)
+        body.pack(fill="both", expand=True)
+
+        tk.Label(
+            body,
+            text="Nama Gudang / Toko:",
+            font=("Noto Sans", 9, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
+        ).pack(anchor="w", pady=(0, 4))
+        entry_gudang = ttk.Entry(body, textvariable=self.var_gudang, font=("Noto Sans", 10))
+        entry_gudang.pack(fill="x", ipady=3)
+        entry_gudang.focus_set()
+
+        tk.Label(
+            body,
+            text="Nama Pemilik (Owner):",
+            font=("Noto Sans", 9, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
+        ).pack(anchor="w", pady=(10, 4))
+        ttk.Entry(body, textvariable=self.var_owner, font=("Noto Sans", 10)).pack(
+            fill="x", ipady=3
+        )
+
+        aksi = tk.Frame(body, bg=t["canvas"], pady=14)
+        aksi.pack(fill="x")
+        ttk.Button(aksi, text="Batal", command=self.destroy).pack(
+            side="right", padx=(8, 0)
+        )
+        ttk.Button(
+            aksi, text="Simpan Profil", style="Primary.TButton", command=self._simpan
+        ).pack(side="right")
+
+    def _simpan(self) -> None:
+        sukses, pesan = self.stok_service.ubah_profil_gudang(
+            self.role, self.var_gudang.get(), self.var_owner.get()
+        )
+        if not sukses:
+            messagebox.showerror("Gagal Menyimpan", pesan, parent=self)
+            return
+
+        messagebox.showinfo("Profil Diperbarui", pesan, parent=self)
+        if self.on_sukses:
+            self.on_sukses()
+        self.destroy()

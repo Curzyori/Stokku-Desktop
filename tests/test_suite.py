@@ -316,6 +316,45 @@ class TestFase2BackendSuite(unittest.TestCase):
         with self.assertRaises(ValidationError):
             validasi_bilangan_bulat("10000abc", "Harga")
 
+    def test_12_hapus_semua_barang_tidak_memunculkan_dummy_lagi(self):
+        db_baru_path = Path(self._tmp_dir.name) / "persist.db"
+        db1 = DatabaseManager(db_baru_path)
+        db1.init_db(seed_awal=True)
+        svc1 = StokService(db1)
+
+        awal = svc1.daftar_barang(ROLE_OWNER)
+        self.assertGreater(len(awal), 0)
+        for item in awal:
+            ok, _ = svc1.hapus_barang(ROLE_OWNER, item["id"])
+            self.assertTrue(ok)
+        self.assertEqual(len(svc1.daftar_barang(ROLE_OWNER)), 0)
+
+        # Buka ulang DB yang sama: data dummy tidak boleh muncul lagi
+        db2 = DatabaseManager(db_baru_path)
+        db2.init_db(seed_awal=True)
+        svc2 = StokService(db2)
+        self.assertEqual(len(svc2.daftar_barang(ROLE_OWNER)), 0)
+
+    def test_13_profil_gudang_owner_dan_blokir_karyawan(self):
+        profil_awal = self.service.get_profil_gudang()
+        self.assertEqual(profil_awal["nama_gudang"], "Gudang UMKM")
+        self.assertEqual(profil_awal["nama_owner"], "Pemilik Usaha")
+
+        ok_karyawan, msg_k = self.service.ubah_profil_gudang(
+            ROLE_KARYAWAN, "Gudang Gelap", "Orang Lain"
+        )
+        self.assertFalse(ok_karyawan)
+        self.assertIn("Akses ditolak", msg_k)
+
+        ok_owner, _ = self.service.ubah_profil_gudang(
+            ROLE_OWNER, "Toko Berkah Jaya", "Budi Santoso"
+        )
+        self.assertTrue(ok_owner)
+
+        profil_baru = self.service.get_profil_gudang()
+        self.assertEqual(profil_baru["nama_gudang"], "Toko Berkah Jaya")
+        self.assertEqual(profil_baru["nama_owner"], "Budi Santoso")
+
 
 if __name__ == "__main__":
     unittest.main()

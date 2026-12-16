@@ -3,6 +3,9 @@ Modul Laporan Analisis Tabular & Ekspor Data Pandas Fase 2 (Pertemuan 7 & 12)
 PIC: RENKYNA AFTANIA NASUTION (15260847) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
+import csv
+from datetime import datetime
+import io
 from pathlib import Path
 from typing import Any
 
@@ -200,6 +203,20 @@ class PandasReporter:
             ),
         }
 
+    def _tulis_csv_dengan_profil(self, df: Any, tujuan: Path) -> None:
+        """Menulis DataFrame ke CSV UTF-8 BOM dengan baris metadata profil gudang."""
+        profil = self.stok_service.get_profil_gudang()
+        buffer = io.StringIO()
+        writer = csv.writer(buffer, lineterminator="\n")
+        writer.writerow(["Nama Gudang", _sanitasi_sel_csv(profil["nama_gudang"])])
+        writer.writerow(["Pemilik (Owner)", _sanitasi_sel_csv(profil["nama_owner"])])
+        writer.writerow(["Tanggal Ekspor", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
+        writer.writerow([])
+        df.to_csv(buffer, index=False, lineterminator="\n")
+
+        tujuan.parent.mkdir(parents=True, exist_ok=True)
+        tujuan.write_text(buffer.getvalue(), encoding="utf-8-sig")
+
     def ekspor_csv_barang(
         self, role: str, path_tujuan: str | Path
     ) -> tuple[bool, str]:
@@ -207,8 +224,7 @@ class PandasReporter:
         try:
             df = _sanitasi_dataframe_csv(self.buat_dataframe_barang(role))
             tujuan = Path(path_tujuan)
-            tujuan.parent.mkdir(parents=True, exist_ok=True)
-            df.to_csv(tujuan, index=False, encoding="utf-8-sig")
+            self._tulis_csv_dengan_profil(df, tujuan)
             return True, f"Laporan stok berhasil diekspor ke {tujuan.name}."
         except (PermissionError, RuntimeError, OSError) as err:
             return False, str(err)
@@ -225,8 +241,7 @@ class PandasReporter:
                 self.buat_dataframe_mutasi(role, filter_jenis=filter_jenis)
             )
             tujuan = Path(path_tujuan)
-            tujuan.parent.mkdir(parents=True, exist_ok=True)
-            df.to_csv(tujuan, index=False, encoding="utf-8-sig")
+            self._tulis_csv_dengan_profil(df, tujuan)
             return True, f"Laporan mutasi ({filter_jenis.upper()}) berhasil diekspor ke {tujuan.name}."
         except (PermissionError, RuntimeError, OSError) as err:
             return False, str(err)

@@ -12,7 +12,7 @@ from app.database.db_manager import DEFAULT_DB_PATH, DatabaseManager
 from app.reports.pandas_reporter import PandasReporter, cek_ketersediaan_pandas
 from app.services.auth_service import ROLE_OWNER, AuthService
 from app.services.stok_service import StokService
-from app.ui.dialogs import BarangFormDialog, MutasiDialog
+from app.ui.dialogs import BarangFormDialog, MutasiDialog, ProfilGudangDialog
 from app.ui.login_dialog import LoginDialog, UbahPinDialog, pusatkan_jendela
 from app.ui.table_view import RiwayatTableView, StokTableView, format_rupiah
 from app.ui.theme import THEMES, muat_ikon_logo, terapkan_ttk_style
@@ -169,6 +169,11 @@ class StokkuApp:
             command=self.toggle_tema,
         )
         self.btn_tema.pack(fill="x", pady=(0, 6))
+
+        self.btn_profil_gudang = ttk.Button(
+            self.sidebar_footer, text="Profil Gudang", command=self._buka_profil_gudang
+        )
+        self.btn_profil_gudang.pack(fill="x", pady=(0, 6))
 
         self.btn_ubah_pin = ttk.Button(
             self.sidebar_footer, text="Ubah PIN", command=self._buka_ubah_pin
@@ -540,6 +545,10 @@ class StokkuApp:
 
         if is_owner:
             self.var_badge_role.set("PERAN: OWNER (PENUH)")
+            if not self.btn_profil_gudang.winfo_manager():
+                self.btn_profil_gudang.pack(
+                    fill="x", pady=(0, 6), before=self.btn_ganti_akun
+                )
             if not self.btn_ubah_pin.winfo_manager():
                 self.btn_ubah_pin.pack(
                     fill="x", pady=(0, 6), before=self.btn_ganti_akun
@@ -549,6 +558,7 @@ class StokkuApp:
                 self.tombol_nav["laporan"].pack(fill="x", pady=2)
         else:
             self.var_badge_role.set("PERAN: KARYAWAN (GUDANG)")
+            self.btn_profil_gudang.pack_forget()
             self.btn_ubah_pin.pack_forget()
             self.frame_aksi_owner.pack_forget()
             self.tombol_nav["laporan"].pack_forget()
@@ -558,8 +568,15 @@ class StokkuApp:
         self._perbarui_warna_peran()
         self.segarkan_semua()
 
+    def _perbarui_identitas_gudang(self) -> None:
+        profil = self.stok_service.get_profil_gudang()
+        nama_gudang = profil["nama_gudang"]
+        self.lbl_brand_sub.configure(text=nama_gudang)
+        self.root.title(f"{nama_gudang} - Stokku Desktop")
+
     def segarkan_semua(self) -> None:
         """Memuat ulang kartu ringkasan, tabel stok, riwayat, dan laporan Pandas."""
+        self._perbarui_identitas_gudang()
         self.muat_ringkasan()
         self.muat_tabel_stok()
         self.muat_tabel_riwayat()
@@ -642,8 +659,10 @@ class StokkuApp:
             )
             return
 
+        profil = self.stok_service.get_profil_gudang()
         stat = self.reporter.statistik_deskriptif(self.role_aktif)
         self.var_stat_pandas.set(
+            f"Gudang: {profil['nama_gudang']}   |   Pemilik: {profil['nama_owner']}\n"
             f"Total Modal: {format_rupiah(stat['total_modal'])}   |   "
             f"Estimasi Omzet: {format_rupiah(stat['total_omzet'])}   |   "
             f"Potensi Laba: {format_rupiah(stat['potensi_laba'])}\n"
@@ -832,6 +851,15 @@ class StokkuApp:
             "Terjadi Kesalahan",
             f"Terjadi galat tak terduga:\n{exc_value}\n\nRincian tercatat di berkas log.",
             parent=self.root,
+        )
+
+    def _buka_profil_gudang(self) -> None:
+        ProfilGudangDialog(
+            self.root,
+            self.stok_service,
+            self.role_aktif,
+            tema=self.tema_aktif,
+            on_sukses=self.segarkan_semua,
         )
 
     def _buka_ubah_pin(self) -> None:
