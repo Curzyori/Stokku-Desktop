@@ -112,8 +112,8 @@ class DatabaseManager:
         finally:
             conn.close()
 
-    def init_db(self, seed_awal: bool = True) -> None:
-        """Membuat skema tabel dan mengisi data awal bila basis data masih kosong."""
+    def init_db(self, seed_awal: bool = False) -> None:
+        """Membuat skema tabel basis data (opsional seeding data contoh untuk pengujian)."""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         sekarang = _waktu_sekarang()
 
