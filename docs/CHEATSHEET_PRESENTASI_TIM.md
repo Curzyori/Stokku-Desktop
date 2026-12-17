@@ -58,7 +58,7 @@ Dokumen ini disusun sebagai pegangan cepat saat tanya jawab dosen penguji, dibag
      1. **Aset Sisa Stok** (*Modal Tersimpan*, *Proyeksi Omzet Sisa Stok*, *Proyeksi Laba Sisa Stok*): menghitung nilai barang yang **masih tersisa di gudang**. Wajar jika nilainya turun saat barang keluar dari rak.
      2. **Mutasi Keluar Tercatat** (*Unit Keluar*, *HPP Keluar*, *Nilai Jual Keluar*, *Margin Keluar*): menghitung realisasi barang yang **sudah keluar dari gudang**, sehingga nilainya **naik** setiap kali ada mutasi keluar.
 3. **Bagaimana jika harga jual barang diubah di bulan depan? Apakah nilai mutasi lama ikut berubah?**
-   - **Tidak ikut berubah.** Saat mutasi dicatat (`catat_mutasi`), sistem menyimpan *snapshot* `harga_beli` dan `harga_jual` saat transaksi itu terjadi di tabel `riwayat_transaksi`. Jadi histori keuangan masa lalu tetap akurat (diverifikasi oleh `test_08_snapshot_nilai_mutasi_keluar_tidak_berubah_saat_harga_diubah`).
+   - **Tidak ikut berubah.** Saat mutasi dicatat (`catat_mutasi`), sistem menyimpan *snapshot* `harga_beli` dan `harga_jual` saat transaksi itu terjadi di tabel `riwayat_transaksi`. Jika produk dihapus di kemudian hari, relasi memakai `ON DELETE SET NULL` sehingga jejak riwayat keuangan masa lalu tetap terjaga untuk audit (diverifikasi oleh `test_08` dan `test_18`).
 4. **Apa fungsi Pandas di aplikasi ini?**
    - `PandasReporter` mengolah data menjadi `DataFrame` 12 kolom untuk menghitung `Nilai Modal`, `Estimasi Omzet`, `Potensi Laba` per SKU, melakukan agregasi per kategori menggunakan `groupby("Kategori")`, serta melacak produk stok terbanyak (`idxmax`) dan tersedikit (`idxmin`).
 5. **Bagaimana keamanan file CSV yang diekspor?**

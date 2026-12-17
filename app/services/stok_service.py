@@ -275,6 +275,7 @@ class StokService:
             }
             berhasil = 0
             gagal: list[str] = []
+            peringatan_rugi: list[str] = []
 
             with sumber.open("r", newline="", encoding="utf-8-sig") as f:
                 reader = csv.DictReader(f)
@@ -302,6 +303,8 @@ class StokService:
                         data_valid = validasi_data_barang(baris, wajib_stok=True)
                         self.db.tambah_barang(data_valid, pelaku=role_bersih)
                         berhasil += 1
+                        if data_valid["harga_jual"] < data_valid["harga_beli"]:
+                            peringatan_rugi.append(data_valid["kode_barang"])
                     except (ValidationError, ValueError, OverflowError) as err:
                         gagal.append(f"Baris {nomor_baris}: {err}")
 
@@ -315,6 +318,11 @@ class StokService:
                 ringkasan += f", {len(gagal)} baris dilewati ({contoh}{sisa})."
             else:
                 ringkasan += "."
+            if peringatan_rugi:
+                ringkasan += (
+                    f" Peringatan: {len(peringatan_rugi)} produk memiliki harga jual di bawah "
+                    f"harga beli ({', '.join(peringatan_rugi[:5])})."
+                )
             return berhasil > 0, ringkasan
         except (ValidationError, PermissionError, UnicodeDecodeError, csv.Error, OSError) as err:
             return False, str(err)
@@ -399,6 +407,7 @@ class StokService:
             }
             berhasil = 0
             gagal: list[str] = []
+            peringatan_rugi: list[str] = []
 
             with sumber.open("r", newline="", encoding="utf-8-sig") as f:
                 reader = csv.DictReader(f)
@@ -426,6 +435,8 @@ class StokService:
                         data_valid = validasi_data_barang(baris, wajib_stok=True)
                         self.db.tambah_barang(data_valid, pelaku=role_bersih)
                         berhasil += 1
+                        if data_valid["harga_jual"] < data_valid["harga_beli"]:
+                            peringatan_rugi.append(data_valid["kode_barang"])
                     except (ValidationError, ValueError, OverflowError) as err:
                         gagal.append(f"Baris {nomor_baris}: {err}")
 
@@ -439,6 +450,11 @@ class StokService:
                 ringkasan += f", {len(gagal)} baris dilewati ({contoh}{sisa})."
             else:
                 ringkasan += "."
+            if peringatan_rugi:
+                ringkasan += (
+                    f" Peringatan: {len(peringatan_rugi)} produk memiliki harga jual di bawah "
+                    f"harga beli ({', '.join(peringatan_rugi[:5])})."
+                )
             return berhasil > 0, ringkasan
         except (ValidationError, PermissionError, UnicodeDecodeError, csv.Error, OSError) as err:
             return False, str(err)

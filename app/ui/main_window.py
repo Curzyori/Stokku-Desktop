@@ -742,9 +742,23 @@ class StokkuApp:
             )
             return
 
+        sisa_stok = int(item.get("stok", 0))
+        if sisa_stok > 0:
+            nilai_modal = sisa_stok * int(item.get("harga_beli") or 0)
+            teks_konfirmasi = (
+                f"Produk '{item['nama_barang']}' ({item['kode_barang']}) masih memiliki "
+                f"{sisa_stok} {item['satuan']} stok fisik (nilai modal {format_rupiah(nilai_modal)}).\n\n"
+                "Yakin hapus dari daftar produk? Jejak riwayat mutasi sebelumnya tetap dipertahankan untuk audit."
+            )
+        else:
+            teks_konfirmasi = (
+                f"Hapus '{item['nama_barang']}' ({item['kode_barang']}) dari daftar produk?\n"
+                "Jejak riwayat mutasi sebelumnya tetap dipertahankan untuk audit."
+            )
+
         konfirmasi = messagebox.askyesno(
             "Konfirmasi Hapus",
-            f"Hapus '{item['nama_barang']}' ({item['kode_barang']}) beserta riwayatnya?",
+            teks_konfirmasi,
             parent=self.root,
         )
         if not konfirmasi:
