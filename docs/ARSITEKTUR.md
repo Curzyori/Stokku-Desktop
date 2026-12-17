@@ -67,7 +67,7 @@ Basis data berjalan dalam mode **WAL** (`PRAGMA journal_mode = WAL`) dengan `bus
 | Tabel | Kolom Utama | Fungsi |
 | :--- | :--- | :--- |
 | `barang` | `id`, `kode_barang` (UNIQUE), `nama_barang`, `kategori`, `satuan`, `harga_beli`, `harga_jual`, `stok`, `min_stok`, `updated_at` | Menyimpan data master produk dan saldo stok fisik terkini |
-| `riwayat_transaksi` | `id`, `barang_id` (FK CASCADE), `kode_barang`, `nama_barang`, `jenis_transaksi` (`MASUK`/`KELUAR`), `jumlah`, `stok_sebelum`, `stok_sesudah`, `pelaku`, `keterangan`, `tanggal` | Menyimpan jejak audit setiap pergerakan stok |
+| `riwayat_transaksi` | `id`, `barang_id` (FK SET NULL, jejak audit terjaga), `kode_barang`, `nama_barang`, `jenis_transaksi` (`MASUK`/`KELUAR`), `jumlah`, `stok_sebelum`, `stok_sesudah`, `pelaku`, `keterangan`, `tanggal`, `harga_beli`, `harga_jual` | Menyimpan jejak audit dan snapshot harga setiap pergerakan stok |
 | `pengaturan_akses` | `role` (PK `OWNER`/`KARYAWAN`), `pin_hash`, `updated_at` | Menyimpan hash PIN PBKDF2-HMAC-SHA256 per peran |
 | `pengaturan_aplikasi` | `kunci` (PK), `nilai`, `updated_at` | Menyimpan penanda `db_initialized`, `nama_gudang`, dan `nama_owner` |
 

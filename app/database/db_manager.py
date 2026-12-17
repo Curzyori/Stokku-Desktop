@@ -139,7 +139,7 @@ class DatabaseManager:
                 """
                 CREATE TABLE IF NOT EXISTS riwayat_transaksi (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    barang_id INTEGER NOT NULL,
+                    barang_id INTEGER,
                     kode_barang TEXT NOT NULL,
                     nama_barang TEXT NOT NULL,
                     jenis_transaksi TEXT NOT NULL CHECK(jenis_transaksi IN ('MASUK', 'KELUAR')),
@@ -151,7 +151,7 @@ class DatabaseManager:
                     tanggal TEXT NOT NULL,
                     harga_beli INTEGER NOT NULL DEFAULT 0,
                     harga_jual INTEGER NOT NULL DEFAULT 0,
-                    FOREIGN KEY (barang_id) REFERENCES barang (id) ON DELETE CASCADE
+                    FOREIGN KEY (barang_id) REFERENCES barang (id) ON DELETE SET NULL
                 )
                 """
             )
@@ -167,6 +167,48 @@ class DatabaseManager:
                 conn.execute(
                     "ALTER TABLE riwayat_transaksi ADD COLUMN harga_jual INTEGER NOT NULL DEFAULT 0"
                 )
+            ddl_riwayat = conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='riwayat_transaksi'"
+            ).fetchone()
+            if ddl_riwayat and "ON DELETE CASCADE" in str(ddl_riwayat["sql"]).upper():
+                conn.execute("PRAGMA foreign_keys = OFF")
+                conn.execute(
+                    """
+                    CREATE TABLE riwayat_transaksi_baru (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        barang_id INTEGER,
+                        kode_barang TEXT NOT NULL,
+                        nama_barang TEXT NOT NULL,
+                        jenis_transaksi TEXT NOT NULL CHECK(jenis_transaksi IN ('MASUK', 'KELUAR')),
+                        jumlah INTEGER NOT NULL CHECK(jumlah > 0),
+                        stok_sebelum INTEGER NOT NULL,
+                        stok_sesudah INTEGER NOT NULL,
+                        pelaku TEXT NOT NULL CHECK(pelaku IN ('OWNER', 'KARYAWAN')),
+                        keterangan TEXT,
+                        tanggal TEXT NOT NULL,
+                        harga_beli INTEGER NOT NULL DEFAULT 0,
+                        harga_jual INTEGER NOT NULL DEFAULT 0,
+                        FOREIGN KEY (barang_id) REFERENCES barang (id) ON DELETE SET NULL
+                    )
+                    """
+                )
+                conn.execute(
+                    """
+                    INSERT INTO riwayat_transaksi_baru (
+                        id, barang_id, kode_barang, nama_barang, jenis_transaksi,
+                        jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan,
+                        tanggal, harga_beli, harga_jual
+                    )
+                    SELECT
+                        id, barang_id, kode_barang, nama_barang, jenis_transaksi,
+                        jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan,
+                        tanggal, harga_beli, harga_jual
+                    FROM riwayat_transaksi
+                    """
+                )
+                conn.execute("DROP TABLE riwayat_transaksi")
+                conn.execute("ALTER TABLE riwayat_transaksi_baru RENAME TO riwayat_transaksi")
+                conn.execute("PRAGMA foreign_keys = ON")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS pengaturan_akses (
@@ -395,7 +437,7 @@ class DatabaseManager:
             conn.close()
 
     def hapus_barang(self, barang_id: int) -> bool:
-        """Menghapus barang berdasarkan ID beserta riwayat terkait (cascade)."""
+        """Menghapus barang berdasarkan ID sambil mempertahankan jejak riwayat mutasi untuk audit."""
         conn = self.get_connection()
         try:
             cur = conn.execute("DELETE FROM barang WHERE id = ?", (barang_id,))

@@ -449,6 +449,31 @@ class TestFase2BackendSuite(unittest.TestCase):
         self.assertEqual(db_kosong.get_semua_barang(), [])
         self.assertEqual(db_kosong.get_riwayat_mutasi(), [])
 
+    def test_18_hapus_barang_pertahankan_riwayat_audit(self):
+        atk01 = self.db.get_barang_by_kode("ATK01")
+        ok_out, _ = self.service.transaksi_keluar(ROLE_OWNER, atk01["id"], 2, "Audit keluar")
+        self.assertTrue(ok_out)
+
+        ok_del, _ = self.service.hapus_barang(ROLE_OWNER, atk01["id"])
+        self.assertTrue(ok_del)
+        self.assertIsNone(self.db.get_barang_by_kode("ATK01"))
+
+        keluar = self.db.get_riwayat_mutasi(filter_jenis="KELUAR")
+        self.assertEqual(len(keluar), 1)
+        self.assertIsNone(keluar[0]["barang_id"])
+        self.assertEqual(keluar[0]["harga_beli"], 3500)
+        self.assertEqual(keluar[0]["harga_jual"], 5000)
+
+        csv_rugi = Path(self._tmp_dir.name) / "impor_rugi.csv"
+        csv_rugi.write_text(
+            "kode_barang,nama_barang,kategori,satuan,harga_beli,harga_jual,stok,min_stok\n"
+            "PROMO01,Barang Promo,ATK,Pcs,10000,7000,5,1\n",
+            encoding="utf-8-sig",
+        )
+        ok_imp, msg_imp = self.service.impor_csv_barang(ROLE_OWNER, csv_rugi)
+        self.assertTrue(ok_imp)
+        self.assertIn("harga jual di bawah harga beli", msg_imp)
+
 
 if __name__ == "__main__":
     unittest.main()
