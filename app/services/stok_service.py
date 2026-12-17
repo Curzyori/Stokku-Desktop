@@ -188,6 +188,74 @@ class StokService:
         except (ValidationError, PermissionError, ValueError, OverflowError) as err:
             return False, str(err)
 
+    def transaksi_mutasi_massal(
+        self,
+        role: str,
+        jenis: str,
+        daftar_item: list[dict],
+        keterangan: str = "",
+    ) -> tuple[bool, str]:
+        """Mencatat mutasi MASUK/KELUAR untuk banyak barang sekaligus (all-or-nothing)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "transaksi_mutasi")
+            jenis_bersih = str(jenis or "").strip().upper()
+            if jenis_bersih not in ("MASUK", "KELUAR"):
+                raise ValidationError("Jenis transaksi harus 'MASUK' atau 'KELUAR'.")
+            ket_valid = validasi_keterangan(keterangan)
+            if not daftar_item:
+                raise ValidationError("Isi minimal satu kuantitas barang terlebih dahulu.")
+
+            item_valid: list[tuple[int, int]] = []
+            akumulasi_keluar: dict[int, int] = {}
+            barang_cache: dict[int, dict] = {}
+
+            for entri in daftar_item:
+                barang_id = int(entri["barang_id"])
+                barang = barang_cache.get(barang_id)
+                if barang is None:
+                    barang = self.db.get_barang_by_id(barang_id)
+                    if barang is None:
+                        raise ValidationError("Salah satu barang tidak ditemukan di basis data.")
+                    barang_cache[barang_id] = barang
+
+                kuantitas = validasi_bilangan_bulat(
+                    entri["jumlah"],
+                    f"Jumlah {barang['kode_barang']}",
+                    min_val=1,
+                    max_val=MAX_STOK,
+                )
+                if jenis_bersih == "KELUAR":
+                    total_diminta = akumulasi_keluar.get(barang_id, 0) + kuantitas
+                    try:
+                        validasi_stok_keluar(
+                            int(barang["stok"]), total_diminta, str(barang["satuan"])
+                        )
+                    except ValidationError as err:
+                        raise ValidationError(
+                            f"{barang['kode_barang']} ({barang['nama_barang']}): {err}"
+                        ) from err
+                    akumulasi_keluar[barang_id] = total_diminta
+                item_valid.append((barang_id, kuantitas))
+
+            total_unit = 0
+            for barang_id, kuantitas in item_valid:
+                self.db.catat_mutasi(
+                    barang_id=barang_id,
+                    jenis=jenis_bersih,
+                    kuantitas=kuantitas,
+                    pelaku=role_bersih,
+                    keterangan=ket_valid,
+                )
+                total_unit += kuantitas
+
+            return True, (
+                f"Berhasil mencatat mutasi {jenis_bersih} untuk {len(item_valid)} produk "
+                f"(total {total_unit} unit)."
+            )
+        except (ValidationError, PermissionError, ValueError, OverflowError) as err:
+            return False, str(err)
+
     def riwayat_mutasi(
         self, role: str = "OWNER", filter_jenis: str = "SEMUA"
     ) -> list[dict]:

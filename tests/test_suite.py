@@ -474,6 +474,53 @@ class TestFase2BackendSuite(unittest.TestCase):
         self.assertTrue(ok_imp)
         self.assertIn("harga jual di bawah harga beli", msg_imp)
 
+    def test_19_transaksi_mutasi_massal_all_or_nothing(self):
+        atk01 = self.db.get_barang_by_kode("ATK01")
+        atk02 = self.db.get_barang_by_kode("ATK02")
+
+        ok_in, msg_in = self.service.transaksi_mutasi_massal(
+            ROLE_KARYAWAN,
+            "MASUK",
+            [
+                {"barang_id": atk01["id"], "jumlah": 5},
+                {"barang_id": atk02["id"], "jumlah": 3},
+            ],
+            "Restock massal",
+        )
+        self.assertTrue(ok_in)
+        self.assertIn("2 produk", msg_in)
+        self.assertEqual(self.db.get_barang_by_kode("ATK01")["stok"], 20)
+        self.assertEqual(self.db.get_barang_by_kode("ATK02")["stok"], 7)
+
+        # Jika salah satu melebihi stok, seluruh batch KELUAR ditolak (all-or-nothing)
+        ok_bad, msg_bad = self.service.transaksi_mutasi_massal(
+            ROLE_KARYAWAN,
+            "KELUAR",
+            [
+                {"barang_id": atk01["id"], "jumlah": 2},
+                {"barang_id": atk02["id"], "jumlah": 999},
+            ],
+            "Keluar gagal",
+        )
+        self.assertFalse(ok_bad)
+        self.assertIn("ATK02", msg_bad)
+        self.assertEqual(self.db.get_barang_by_kode("ATK01")["stok"], 20)
+        self.assertEqual(self.db.get_barang_by_kode("ATK02")["stok"], 7)
+
+        # Batch KELUAR valid memotong kedua produk sekaligus
+        ok_out, msg_out = self.service.transaksi_mutasi_massal(
+            ROLE_OWNER,
+            "KELUAR",
+            [
+                {"barang_id": atk01["id"], "jumlah": 4},
+                {"barang_id": atk02["id"], "jumlah": 2},
+            ],
+        )
+        self.assertTrue(ok_out)
+        self.assertIn("total 6 unit", msg_out)
+        self.assertEqual(self.db.get_barang_by_kode("ATK01")["stok"], 16)
+        self.assertEqual(self.db.get_barang_by_kode("ATK02")["stok"], 5)
+
 
 if __name__ == "__main__":
     unittest.main()
