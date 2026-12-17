@@ -30,7 +30,7 @@ Dokumen ini merangkum identitas akademik, pembagian kontribusi tim, riwayat fase
 | Fase | Target Silabus | Antarmuka & Penyimpanan | Direktori Utama | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Fase 1 (UTS)** | Pertemuan 1 s.d. 8 | CLI Terminal & In-Memory (`list`/`dict`) | `progress_p7/` | Selesai (7/7 skenario lulus) |
-| **Fase 2 (UAS)** | Pertemuan 9 s.d. 16 | GUI Tkinter Dual-Theme & SQLite3 WAL (`stok_gudang.db`) | `app/`, `tests/` | Selesai (36/36 unit test lulus) |
+| **Fase 2 (UAS)** | Pertemuan 9 s.d. 16 | GUI Tkinter Dual-Theme & SQLite3 WAL (`stok_gudang.db`) | `app/`, `tests/` | Selesai (41/41 unit test lulus) |
 
 ---
 

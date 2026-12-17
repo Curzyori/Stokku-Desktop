@@ -82,7 +82,7 @@ Seluruh koneksi jangka pendek dikelola menggunakan *context manager* `_buka_kone
    - Menegakkan batas atas `MAX_HARGA` (`1_000_000_000_000`) dan `MAX_STOK` (`1_000_000_000`).
    - Menolak karakter kontrol (`\n`, `\r`, `\t`) dan membatasi panjang teks (`kode_barang`: 2-20 alfanumerik, `nama_barang`/`nama_gudang`/`nama_owner`: 80, `kategori`/`satuan`: 40, `keterangan`: 150).
 2. **Keamanan PIN (`app/database/db_manager.py` & `app/services/auth_service.py`)**:
-   - Hashing memakai `hashlib.pbkdf2_hmac("sha256", ..., 120_000)` dengan `secrets.token_hex(16)` sebagai *salt* dan perbandingan konstan `hmac.compare_digest`.
+   - Hashing memakai `hashlib.pbkdf2_hmac("sha256", ..., 200_000)` dengan `secrets.token_hex(16)` sebagai *salt* dan perbandingan konstan `hmac.compare_digest`.
    - Penguncian sementara `30` detik setelah `5` kegagalan beruntun.
 3. **Sanitasi Ekspor CSV (`app/reports/pandas_reporter.py`)**:
    - Fungsi `_sanitasi_sel_csv()` menambahkan prefiks `'` pada sel yang diawali `=`, `+`, `-`, `@`, `\t`, atau `\r` untuk mencegah eksekusi formula di aplikasi spreadsheet.
@@ -94,7 +94,7 @@ Seluruh koneksi jangka pendek dikelola menggunakan *context manager* `_buka_kone
 Jalankan seluruh pengujian dari direktori root proyek:
 
 ```bash
-# Suite pengujian backend & laporan (36 test, wajib 0 ResourceWarning)
+# Suite pengujian backend & laporan (41 test, wajib 0 ResourceWarning)
 python3 -W error::ResourceWarning -m unittest discover -s tests -q
 
 # Suite skenario logika Fase 1 (7 kasus uji)

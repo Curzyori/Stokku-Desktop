@@ -4,9 +4,10 @@
   <p>Aplikasi manajemen inventaris dan mutasi stok gudang UMKM berbasis Python, Tkinter, dan SQLite3 yang berjalan sepenuhnya luring (<em>offline-first</em>).</p>
 
   <p>
+    <a href="https://github.com/Curzyori/Stokku-Desktop/releases/latest"><img src="https://img.shields.io/badge/Release-v1.0.2-14532D.svg" alt="Release v1.0.2" /></a>
     <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-14532D.svg" alt="Python 3.10+" /></a>
     <img src="https://img.shields.io/badge/Database-SQLite3%20WAL-14532D.svg" alt="SQLite3 WAL" />
-    <img src="https://img.shields.io/badge/Tests-36%2F36%20Lulus-065F46.svg" alt="Tests 36/36 Lulus" />
+    <img src="https://img.shields.io/badge/Tests-41%2F41%20Lulus-065F46.svg" alt="Tests 41/41 Lulus" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-C2410C.svg" alt="License MIT" /></a>
   </p>
 </div>
@@ -24,21 +25,21 @@
 ## Fitur Utama
 
 - **Kontrol Akses Peran (`Owner` & `Karyawan`)**: Memisahkan akses penuh Owner (kelola produk, harga beli, nilai modal, laporan, profil gudang, ubah PIN, backup/restore) dari akses operasional Karyawan (lihat stok dan catat mutasi).
-- **Keamanan Autentikasi PIN**: Hashing PIN **PBKDF2-HMAC-SHA256** (`120.000` iterasi) dengan penguncian sementara otomatis (`30` detik) setelah `5` kali percobaan salah.
+- **Keamanan Autentikasi PIN**: Hashing PIN **PBKDF2-HMAC-SHA256** (`200.000` iterasi) dengan penguncian sementara otomatis (`30` detik) setelah `5` kali percobaan salah.
 - **Proteksi Anti-Stok Minus & Status Kritis**: Menolak transaksi barang keluar melebihi sisa stok fisik secara real-time dan menandai produk dengan stok di bawah batas minimum.
-- **Validasi Input Ketat & Pesan Error Inline**: Menolak karakter ilegal, angka desimal/pemisah rusak, maupun teks berlebih dengan umpan balik langsung di setiap formulir.
-- **Laporan Pandas & Ekspor CSV Aman**: Statistik modal, estimasi omzet, rekap kategori, serta ekspor CSV UTF-8 BOM lengkap dengan identitas nama gudang, pemilik, dan sanitasi *CSV Formula Injection*.
-- **Persistensi Luring & Backup SQLite WAL**: Data tersimpan lokal secara permanen dengan fitur cadangkan dan pulihkan basis data langsung dari aplikasi.
+- **Impor Barang Massal CSV & Validasi Ketat**: Mendukung unduh template CSV serta impor banyak produk sekaligus dengan validasi tipe/rentang, peringatan margin jual rugi, dan pesan error inline di setiap dialog.
+- **Snapshot Harga Mutasi & Laporan Pandas**: Memisahkan **Aset Sisa Stok** dari **Mutasi Keluar Tercatat** (snapshot harga saat transaksi) serta menjaga jejak audit histori (`ON DELETE SET NULL`) dan ekspor CSV UTF-8 BOM aman.
+- **Persistensi Luring & Backup SQLite WAL**: Mulai bersih tanpa data dummy, tersimpan lokal permanen, dan mendukung cadangkan/pulihkan basis data langsung dari aplikasi.
 
 ---
 
 ## Mulai Cepat
 
-### 1. Prasyarat
-- **Python 3.10+** dan **Tkinter** (`sudo pacman -S tk` di Arch/CachyOS, atau `sudo apt install python3-tk` di Ubuntu/Debian).
-- **Pandas** (opsional untuk fitur analisis laporan dan ekspor CSV).
+### 1. Unduh Rilis Siap Pakai (Tanpa Instal Python)
+Unduh executable terbaru untuk **Windows (`.exe`)**, **macOS (`.zip`)**, atau **Linux** di halaman [GitHub Releases](https://github.com/Curzyori/Stokku-Desktop/releases/latest).
 
-### 2. Instalasi & Menjalankan Aplikasi
+### 2. Menjalankan dari Kode Sumber
+- Prasyarat: **Python 3.10+**, **Tkinter** (`sudo pacman -S tk` di Arch/CachyOS, atau `sudo apt install python3-tk` di Ubuntu/Debian), dan **Pandas** (opsional untuk laporan).
 
 ```bash
 git clone https://github.com/Curzyori/Stokku-Desktop.git
@@ -50,7 +51,7 @@ python3 main.py
 ### 3. Menjalankan Pengujian
 
 ```bash
-# Suite pengujian backend & laporan (36 test, 0 ResourceWarning)
+# Suite pengujian backend & laporan (41 test, 0 ResourceWarning)
 python3 -W error::ResourceWarning -m unittest discover -s tests -q
 
 # Suite skenario logika Fase 1 (7 kasus uji)
@@ -66,6 +67,7 @@ python3 progress_p7/test_skenario.py
 | [Referensi Fitur](docs/FITUR.md) | Rincian fitur CRUD, mutasi, matriks RBAC, keamanan PIN, profil gudang, dan ekspor CSV |
 | [Arsitektur Sistem](docs/ARSITEKTUR.md) | Struktur direktori, aliran dependensi modul, skema SQLite3 WAL, dan desain keamanan |
 | [Panduan Pengguna](docs/PANDUAN_PENGGUNA.md) | Panduan instalasi, login awal, alur kerja Owner dan Karyawan, serta pintasan keyboard |
+| [Panduan Presentasi Tim](docs/CHEATSHEET_PRESENTASI_TIM.md) | Panduan tanya jawab teknis per peran tim (Backend, UI/UX, Laporan & Keuangan) |
 | [Panduan Desain UI/UX](DESIGN.md) | Token warna Light/Dark WCAG AA, tipografi, dan tata letak antarmuka |
 | [Dokumentasi Akademik UBSI](docs/AKADEMIK_UBSI.md) | Profil tim Kelompok 4, pembagian peran, makalah, poster A4, dan slide presentasi |
 

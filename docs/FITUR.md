@@ -52,7 +52,7 @@ Dokumen ini merinci seluruh kapabilitas aplikasi **Stokku Desktop** yang telah d
 | Backup & Restore Database SQLite | Ya | Ditolak |
 
 - **Keamanan Autentikasi (`AuthService`)**:
-  - PIN akses (`4` sampai `6` digit angka) disimpan sebagai hash **PBKDF2-HMAC-SHA256** (`120.000` iterasi dengan *salt* acak per peran).
+  - PIN akses (`4` sampai `6` digit angka) disimpan sebagai hash **PBKDF2-HMAC-SHA256** (`200.000` iterasi dengan *salt* acak per peran).
   - *Rate limiting*: `5` kali salah memasukkan PIN mengunci login peran tersebut selama `30` detik.
   - Layar login tidak menampilkan petunjuk PIN bawaan agar kredensial Owner tetap aman.
   - Perubahan PIN melalui `UbahPinDialog` mewajibkan verifikasi PIN Owner saat ini dan menolak PIN baru yang sama dengan PIN lama.
