@@ -636,3 +636,256 @@ class ProfilGudangDialog(tk.Toplevel):
         if self.on_sukses:
             self.on_sukses()
         self.destroy()
+
+
+class MutasiMassalDialog(tk.Toplevel):
+    """Dialog transaksi mutasi stok sekaligus untuk banyak barang dalam satu aksi."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        stok_service: StokService,
+        role: str,
+        on_sukses=None,
+        tema: str = "light",
+        jenis_awal: str = "MASUK",
+    ) -> None:
+        super().__init__(parent)
+        self.stok_service = stok_service
+        self.role = role
+        self.on_sukses = on_sukses
+        self.tema = THEMES.get(tema, THEMES["light"])
+
+        self.var_jenis = tk.StringVar(
+            value="KELUAR" if jenis_awal.upper() == "KELUAR" else "MASUK"
+        )
+        ket_awal = (
+            "Penjualan Toko"
+            if self.var_jenis.get() == "KELUAR"
+            else "Pasokan Pemasok"
+        )
+        self.var_ket = tk.StringVar(value=ket_awal)
+        self.var_error = tk.StringVar(value="")
+        self.entries_jumlah: list[tuple[dict, tk.StringVar, ttk.Entry]] = []
+
+        self.title("Mutasi Stok Sekaligus")
+        self.resizable(True, True)
+        self.minsize(560, 420)
+        self.configure(bg=self.tema["canvas"])
+        self.transient(parent)
+        self.grab_set()
+
+        self._bangun_ui()
+        pusatkan_jendela(self, 640, 500)
+        self.bind("<Control-Return>", lambda _e: self._proses())
+        self.bind("<Escape>", lambda _e: self.destroy())
+
+    def _on_ubah_jenis(self) -> None:
+        ket = self.var_ket.get().strip()
+        if ket in ("", "Pasokan Pemasok", "Penjualan Toko"):
+            self.var_ket.set(
+                "Penjualan Toko" if self.var_jenis.get() == "KELUAR" else "Pasokan Pemasok"
+            )
+        self.var_error.set("")
+
+    def _bangun_ui(self) -> None:
+        t = self.tema
+        header = tk.Frame(self, bg=t["heading_bg"], padx=20, pady=12)
+        header.pack(fill="x")
+        tk.Label(
+            header,
+            text="Mutasi Stok Sekaligus",
+            font=("Noto Sans", 12, "bold"),
+            fg=t["heading_fg"],
+            bg=t["heading_bg"],
+        ).pack(anchor="w")
+        tk.Label(
+            header,
+            text="Isi jumlah pada barang yang ingin diproses (kosongkan yang tidak berubah).",
+            font=("Noto Sans", 8),
+            fg=t["heading_fg"],
+            bg=t["heading_bg"],
+        ).pack(anchor="w")
+
+        kontrol = tk.Frame(self, bg=t["canvas"], padx=18, pady=10)
+        kontrol.pack(fill="x")
+
+        tk.Label(
+            kontrol,
+            text="Jenis:",
+            font=("Noto Sans", 9, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
+        ).pack(side="left", padx=(0, 8))
+        ttk.Radiobutton(
+            kontrol,
+            text="Barang Masuk",
+            value="MASUK",
+            variable=self.var_jenis,
+            command=self._on_ubah_jenis,
+        ).pack(side="left", padx=(0, 10))
+        ttk.Radiobutton(
+            kontrol,
+            text="Barang Keluar",
+            value="KELUAR",
+            variable=self.var_jenis,
+            command=self._on_ubah_jenis,
+        ).pack(side="left", padx=(0, 14))
+
+        tk.Label(
+            kontrol,
+            text="Keterangan:",
+            font=("Noto Sans", 9, "bold"),
+            bg=t["canvas"],
+            fg=t["ink"],
+        ).pack(side="left", padx=(0, 6))
+        ttk.Entry(kontrol, textvariable=self.var_ket, font=("Noto Sans", 9)).pack(
+            side="left", fill="x", expand=True
+        )
+
+        wadah_tabel = tk.Frame(
+            self,
+            bg=t["surface"],
+            highlightthickness=1,
+            highlightbackground=t["border"],
+        )
+        wadah_tabel.pack(fill="both", expand=True, padx=18, pady=(0, 8))
+
+        kepala = tk.Frame(wadah_tabel, bg=t["heading_bg"], padx=10, pady=6)
+        kepala.pack(fill="x")
+        for teks, lebar, anchor in (
+            ("Kode", 10, "w"),
+            ("Nama Barang", 28, "w"),
+            ("Stok Kini", 12, "center"),
+            ("Jumlah", 12, "center"),
+        ):
+            tk.Label(
+                kepala,
+                text=teks,
+                width=lebar,
+                anchor=anchor,
+                font=("Noto Sans", 9, "bold"),
+                bg=t["heading_bg"],
+                fg=t["heading_fg"],
+            ).pack(side="left", padx=4)
+
+        canvas = tk.Canvas(wadah_tabel, bg=t["surface"], highlightthickness=0)
+        scroll = ttk.Scrollbar(wadah_tabel, orient="vertical", command=canvas.yview)
+        isi_frame = tk.Frame(canvas, bg=t["surface"])
+
+        isi_frame.bind(
+            "<Configure>",
+            lambda _e: canvas.configure(scrollregion=canvas.bbox("all")),
+        )
+        win_id = canvas.create_window((0, 0), window=isi_frame, anchor="nw")
+        canvas.bind(
+            "<Configure>",
+            lambda e: canvas.itemconfigure(win_id, width=e.width),
+        )
+        canvas.configure(yscrollcommand=scroll.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="right", fill="y")
+
+        vcmd_digit = (self.register(_hanya_digit), "%P")
+        ivcmd_digit = (
+            self.register(
+                lambda: self.var_error.set(
+                    "Jumlah mutasi hanya boleh berupa angka bulat."
+                )
+            ),
+        )
+
+        daftar = self.stok_service.daftar_barang(role=self.role)
+        for idx, item in enumerate(daftar):
+            bg_baris = t["surface"] if idx % 2 == 0 else t["surface_alt"]
+            baris = tk.Frame(isi_frame, bg=bg_baris, padx=10, pady=4)
+            baris.pack(fill="x")
+
+            tk.Label(
+                baris,
+                text=item["kode_barang"],
+                width=10,
+                anchor="w",
+                font=("DejaVu Sans Mono", 9, "bold"),
+                bg=bg_baris,
+                fg=t["ink"],
+            ).pack(side="left", padx=4)
+            tk.Label(
+                baris,
+                text=item["nama_barang"],
+                width=28,
+                anchor="w",
+                font=("Noto Sans", 9),
+                bg=bg_baris,
+                fg=t["ink"],
+            ).pack(side="left", padx=4)
+            tk.Label(
+                baris,
+                text=f"{item['stok']} {item['satuan']}",
+                width=12,
+                anchor="center",
+                font=("Noto Sans", 9),
+                bg=bg_baris,
+                fg=t["kritis_fg"] if item["status"] == "KRITIS" else t["ink_muted"],
+            ).pack(side="left", padx=4)
+
+            var_jml = tk.StringVar(value="")
+            var_jml.trace_add("write", lambda *_args: self.var_error.set(""))
+            ent = ttk.Entry(
+                baris,
+                textvariable=var_jml,
+                width=10,
+                justify="center",
+                font=("DejaVu Sans Mono", 9),
+                validate="key",
+                validatecommand=vcmd_digit,
+                invalidcommand=ivcmd_digit,
+            )
+            ent.pack(side="left", padx=4)
+            if idx == 0:
+                ent.focus_set()
+            self.entries_jumlah.append((item, var_jml, ent))
+
+        bawah = tk.Frame(self, bg=t["canvas"], padx=18, pady=10)
+        bawah.pack(fill="x")
+        tk.Label(
+            bawah,
+            textvariable=self.var_error,
+            font=("Noto Sans", 9),
+            fg=t["kritis_fg"],
+            bg=t["canvas"],
+            wraplength=420,
+            justify="left",
+        ).pack(side="left", fill="x", expand=True)
+        ttk.Button(bawah, text="Batal", command=self.destroy).pack(
+            side="right", padx=(8, 0)
+        )
+        ttk.Button(
+            bawah,
+            text="Simpan Semua",
+            style="Primary.TButton",
+            command=self._proses,
+        ).pack(side="right")
+
+    def _proses(self) -> None:
+        daftar_item = []
+        for item, var_jml, _ent in self.entries_jumlah:
+            teks = var_jml.get().strip()
+            if not teks or teks == "0":
+                continue
+            daftar_item.append({"barang_id": int(item["id"]), "jumlah": teks})
+
+        sukses, pesan = self.stok_service.transaksi_mutasi_massal(
+            self.role,
+            self.var_jenis.get(),
+            daftar_item,
+            self.var_ket.get(),
+        )
+        if not sukses:
+            self.var_error.set(pesan)
+            return
+
+        messagebox.showinfo("Mutasi Massal Berhasil", pesan, parent=self)
+        if self.on_sukses:
+            self.on_sukses()
+        self.destroy()

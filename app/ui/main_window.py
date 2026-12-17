@@ -12,7 +12,12 @@ from app.database.db_manager import DEFAULT_DB_PATH, DatabaseManager
 from app.reports.pandas_reporter import PandasReporter, cek_ketersediaan_pandas
 from app.services.auth_service import ROLE_OWNER, AuthService
 from app.services.stok_service import StokService
-from app.ui.dialogs import BarangFormDialog, MutasiDialog, ProfilGudangDialog
+from app.ui.dialogs import (
+    BarangFormDialog,
+    MutasiDialog,
+    MutasiMassalDialog,
+    ProfilGudangDialog,
+)
 from app.ui.login_dialog import LoginDialog, UbahPinDialog, pusatkan_jendela
 from app.ui.table_view import RiwayatTableView, StokTableView, format_rupiah
 from app.ui.theme import THEMES, muat_ikon_logo, terapkan_ttk_style
@@ -293,6 +298,11 @@ class StokkuApp:
             text="- Barang Keluar",
             style="Accent.TButton",
             command=lambda: self._buka_mutasi("KELUAR"),
+        ).pack(side="left", padx=(0, 8))
+        ttk.Button(
+            baris_aksi,
+            text="Mutasi Sekaligus",
+            command=self._buka_mutasi_massal,
         ).pack(side="left")
 
         self.frame_aksi_owner = tk.Frame(baris_aksi)
@@ -797,6 +807,22 @@ class StokkuApp:
             self.role_aktif,
             barang=item,
             jenis=jenis,
+            on_sukses=self.segarkan_semua,
+            tema=self.tema_aktif,
+        )
+
+    def _buka_mutasi_massal(self) -> None:
+        if not self.stok_service.daftar_barang(role=self.role_aktif):
+            messagebox.showinfo(
+                "Stok Kosong",
+                "Tambahkan produk terlebih dahulu sebelum melakukan mutasi massal.",
+                parent=self.root,
+            )
+            return
+        MutasiMassalDialog(
+            self.root,
+            self.stok_service,
+            self.role_aktif,
             on_sukses=self.segarkan_semua,
             tema=self.tema_aktif,
         )
