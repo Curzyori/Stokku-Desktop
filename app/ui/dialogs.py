@@ -102,14 +102,17 @@ class BarangFormDialog(tk.Toplevel):
         }
         self.widgets: dict[str, tk.Widget] = {}
         self.var_error = tk.StringVar(value="")
+        self.var_sukses = tk.StringVar(value="")
         for var in self.vars.values():
             var.trace_add("write", lambda *_args: self.var_error.set(""))
 
         self._bangun_ui()
         self.update_idletasks()
-        tinggi = max(410, self.winfo_reqheight() + 16)
-        pusatkan_jendela(self, 440, tinggi)
-        self.bind("<Return>", lambda _e: self._simpan())
+        tinggi = max(430, self.winfo_reqheight() + 16)
+        pusatkan_jendela(self, 470, tinggi)
+        self.bind("<Return>", lambda _e: self._simpan(lanjut=False))
+        if self.mode == "tambah":
+            self.bind("<Control-Return>", lambda _e: self._simpan(lanjut=True))
         self.bind("<Escape>", lambda _e: self.destroy())
 
     def _opsi_dropdown(self, field: str, bawaan: tuple[str, ...]) -> list[str]:
@@ -244,18 +247,37 @@ class BarangFormDialog(tk.Toplevel):
             font=("Noto Sans", 9),
             fg=t["kritis_fg"],
             bg=t["canvas"],
-            wraplength=390,
+            wraplength=420,
             justify="left",
-        ).grid(row=len(daftar_field), column=0, columnspan=2, sticky="w", pady=(6, 2))
+        ).grid(row=len(daftar_field), column=0, columnspan=2, sticky="w", pady=(6, 0))
+
+        tk.Label(
+            body,
+            textvariable=self.var_sukses,
+            font=("Noto Sans", 9),
+            fg=t["aman_fg"],
+            bg=t["canvas"],
+            wraplength=420,
+            justify="left",
+        ).grid(row=len(daftar_field) + 1, column=0, columnspan=2, sticky="w", pady=(2, 2))
 
         aksi = tk.Frame(body, bg=t["canvas"], pady=10)
-        aksi.grid(row=len(daftar_field) + 1, column=0, columnspan=2, sticky="ew")
+        aksi.grid(row=len(daftar_field) + 2, column=0, columnspan=2, sticky="ew")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
             side="right", padx=(8, 0)
         )
         ttk.Button(
-            aksi, text="Simpan", style="Primary.TButton", command=self._simpan
-        ).pack(side="right")
+            aksi,
+            text="Simpan",
+            style="Primary.TButton",
+            command=lambda: self._simpan(lanjut=False),
+        ).pack(side="right", padx=(8, 0))
+        if self.mode == "tambah":
+            ttk.Button(
+                aksi,
+                text="Simpan & Tambah Lagi",
+                command=lambda: self._simpan(lanjut=True),
+            ).pack(side="right")
 
     def _on_ketik_kode(self, widget: ttk.Entry) -> None:
         teks = self.vars["kode_barang"].get()
@@ -281,7 +303,8 @@ class BarangFormDialog(tk.Toplevel):
                 self.widgets[key].focus_set()
                 return
 
-    def _simpan(self) -> None:
+    def _simpan(self, lanjut: bool = False) -> None:
+        self.var_sukses.set("")
         try:
             beli = validasi_bilangan_bulat(
                 self.vars["harga_beli"].get(), "Harga beli", min_val=0
@@ -290,12 +313,12 @@ class BarangFormDialog(tk.Toplevel):
                 self.vars["harga_jual"].get(), "Harga jual", min_val=0
             )
             if jual < beli:
-                lanjut = messagebox.askyesno(
+                tetap_simpan = messagebox.askyesno(
                     "Peringatan Harga Jual",
                     f"Harga jual (Rp {jual:,}) lebih rendah dari harga beli (Rp {beli:,}). Tetap simpan?",
                     parent=self,
                 )
-                if not lanjut:
+                if not tetap_simpan:
                     self.widgets["harga_jual"].focus_set()
                     return
         except ValidationError:
@@ -314,9 +337,18 @@ class BarangFormDialog(tk.Toplevel):
             self._fokus_field_dari_pesan(pesan)
             return
 
-        messagebox.showinfo("Berhasil", pesan, parent=self)
         if self.on_sukses:
             self.on_sukses()
+
+        if lanjut and self.mode == "tambah":
+            for key in ("kode_barang", "nama_barang", "harga_beli", "harga_jual", "stok"):
+                self.vars[key].set("")
+            self.var_error.set("")
+            self.var_sukses.set(f"{pesan} Lanjut input barang berikutnya.")
+            self.widgets["kode_barang"].focus_set()
+            return
+
+        messagebox.showinfo("Berhasil", pesan, parent=self)
         self.destroy()
 
 
