@@ -95,7 +95,9 @@ class BarangFormDialog(tk.Toplevel):
             "satuan": tk.StringVar(value=str(self.barang.get("satuan", "Pcs"))),
             "harga_beli": tk.StringVar(value=harga_beli_awal),
             "harga_jual": tk.StringVar(value=harga_jual_awal),
-            "stok": tk.StringVar(value=str(self.barang.get("stok", "0"))),
+            "stok": tk.StringVar(
+                value="" if mode == "tambah" else str(self.barang.get("stok", "0"))
+            ),
             "min_stok": tk.StringVar(value=str(self.barang.get("min_stok", "5"))),
         }
         self.widgets: dict[str, tk.Widget] = {}

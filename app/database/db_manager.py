@@ -149,10 +149,24 @@ class DatabaseManager:
                     pelaku TEXT NOT NULL CHECK(pelaku IN ('OWNER', 'KARYAWAN')),
                     keterangan TEXT,
                     tanggal TEXT NOT NULL,
+                    harga_beli INTEGER NOT NULL DEFAULT 0,
+                    harga_jual INTEGER NOT NULL DEFAULT 0,
                     FOREIGN KEY (barang_id) REFERENCES barang (id) ON DELETE CASCADE
                 )
                 """
             )
+            kolom_riwayat = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(riwayat_transaksi)").fetchall()
+            }
+            if "harga_beli" not in kolom_riwayat:
+                conn.execute(
+                    "ALTER TABLE riwayat_transaksi ADD COLUMN harga_beli INTEGER NOT NULL DEFAULT 0"
+                )
+            if "harga_jual" not in kolom_riwayat:
+                conn.execute(
+                    "ALTER TABLE riwayat_transaksi ADD COLUMN harga_jual INTEGER NOT NULL DEFAULT 0"
+                )
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS pengaturan_akses (
@@ -219,8 +233,9 @@ class DatabaseManager:
                             """
                             INSERT INTO riwayat_transaksi (
                                 barang_id, kode_barang, nama_barang, jenis_transaksi,
-                                jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan, tanggal
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan,
+                                tanggal, harga_beli, harga_jual
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """,
                             (
                                 cur.lastrowid,
@@ -233,6 +248,8 @@ class DatabaseManager:
                                 "OWNER",
                                 "Saldo Awal Sistem",
                                 sekarang,
+                                item["harga_beli"],
+                                item["harga_jual"],
                             ),
                         )
                 if sudah_inisialisasi is None:
@@ -310,8 +327,9 @@ class DatabaseManager:
                     """
                     INSERT INTO riwayat_transaksi (
                         barang_id, kode_barang, nama_barang, jenis_transaksi,
-                        jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan, tanggal
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan,
+                        tanggal, harga_beli, harga_jual
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         barang_id,
@@ -324,6 +342,8 @@ class DatabaseManager:
                         pelaku_bersih,
                         "Pendaftaran Produk Baru",
                         sekarang,
+                        int(data["harga_beli"]),
+                        int(data["harga_jual"]),
                     ),
                 )
 
@@ -425,6 +445,9 @@ class DatabaseManager:
 
             ket_bersih = keterangan.strip() if keterangan and keterangan.strip() else ket_default
 
+            harga_beli_snap = int(row["harga_beli"])
+            harga_jual_snap = int(row["harga_jual"])
+
             conn.execute(
                 "UPDATE barang SET stok = ?, updated_at = ? WHERE id = ?",
                 (stok_sesudah, sekarang, barang_id),
@@ -433,8 +456,9 @@ class DatabaseManager:
                 """
                 INSERT INTO riwayat_transaksi (
                     barang_id, kode_barang, nama_barang, jenis_transaksi,
-                    jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan, tanggal
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan,
+                    tanggal, harga_beli, harga_jual
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     barang_id,
@@ -447,6 +471,8 @@ class DatabaseManager:
                     pelaku_bersih,
                     ket_bersih,
                     sekarang,
+                    harga_beli_snap,
+                    harga_jual_snap,
                 ),
             )
             conn.commit()
@@ -462,6 +488,8 @@ class DatabaseManager:
                 "pelaku": pelaku_bersih,
                 "keterangan": ket_bersih,
                 "tanggal": sekarang,
+                "harga_beli": harga_beli_snap,
+                "harga_jual": harga_jual_snap,
             }
         except Exception:
             conn.rollback()

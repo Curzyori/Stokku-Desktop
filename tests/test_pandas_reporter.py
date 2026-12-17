@@ -131,6 +131,34 @@ class TestPandasReporterFase2(unittest.TestCase):
         self.assertIn("Nama Gudang,Gudang Maju", isi_m)
         self.assertIn("Pemilik (Owner),Siti Aminah", isi_m)
 
+    def test_08_snapshot_nilai_mutasi_keluar_tidak_berubah_saat_harga_diubah(self):
+        atk01 = self.db.get_barang_by_kode("ATK01")
+        # Harga awal ATK01: beli 3500, jual 5000. Keluar 2 unit -> jual 10000, beli 7000, laba 3000
+        ok_out, _ = self.service.transaksi_keluar(ROLE_OWNER, atk01["id"], 2, "Keluar uji")
+        self.assertTrue(ok_out)
+
+        # Owner menaikkan harga jual jadi 9000 setelah transaksi terjadi
+        ok_upd, _ = self.service.ubah_barang(
+            ROLE_OWNER,
+            atk01["id"],
+            {
+                "kode_barang": "ATK01",
+                "nama_barang": atk01["nama_barang"],
+                "kategori": atk01["kategori"],
+                "satuan": atk01["satuan"],
+                "harga_beli": 3500,
+                "harga_jual": 9000,
+                "min_stok": atk01["min_stok"],
+            },
+        )
+        self.assertTrue(ok_upd)
+
+        stat = self.reporter.statistik_deskriptif(ROLE_OWNER)
+        self.assertEqual(stat["unit_keluar"], 2)
+        self.assertEqual(stat["nilai_keluar_modal"], 7000)
+        self.assertEqual(stat["nilai_keluar_jual"], 10000)
+        self.assertEqual(stat["laba_keluar_tercatat"], 3000)
+
 
 if __name__ == "__main__":
     unittest.main()

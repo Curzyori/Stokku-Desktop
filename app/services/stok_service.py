@@ -3,6 +3,7 @@ Modul Layanan Inventaris, Mutasi Stok, dan Ringkasan Aset (Pertemuan 9 & 10)
 PIC: YUKEN VELINO (15260767) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
+import csv
 from pathlib import Path
 import sqlite3
 
@@ -222,6 +223,102 @@ class StokService:
         except (ValidationError, PermissionError, ValueError, sqlite3.Error) as err:
             return False, str(err)
 
+    def buat_template_csv(
+        self, role: str, path_tujuan: str | Path
+    ) -> tuple[bool, str]:
+        """Membuat berkas template CSV impor barang massal (khusus Owner)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "kelola_barang")
+            tujuan = Path(path_tujuan)
+            tujuan.parent.mkdir(parents=True, exist_ok=True)
+            with tujuan.open("w", newline="", encoding="utf-8-sig") as f:
+                writer = csv.writer(f, lineterminator="\n")
+                writer.writerow(
+                    [
+                        "kode_barang",
+                        "nama_barang",
+                        "kategori",
+                        "satuan",
+                        "harga_beli",
+                        "harga_jual",
+                        "stok",
+                        "min_stok",
+                    ]
+                )
+                writer.writerow(
+                    ["ATK99", "Spidol Snowman Hitam", "ATK", "Pcs", 6000, 8500, 20, 5]
+                )
+            return True, f"Template CSV berhasil disimpan ke {tujuan.name}."
+        except (ValidationError, PermissionError, OSError) as err:
+            return False, str(err)
+
+    def impor_csv_barang(
+        self, role: str, path_sumber: str | Path
+    ) -> tuple[bool, str]:
+        """Mengimpor banyak produk sekaligus dari berkas CSV (khusus Owner)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "kelola_barang")
+            sumber = Path(path_sumber)
+            if not sumber.is_file():
+                return False, "Berkas CSV sumber tidak ditemukan."
+
+            kolom_wajib = {
+                "kode_barang",
+                "nama_barang",
+                "kategori",
+                "satuan",
+                "harga_beli",
+                "harga_jual",
+                "stok",
+            }
+            berhasil = 0
+            gagal: list[str] = []
+
+            with sumber.open("r", newline="", encoding="utf-8-sig") as f:
+                reader = csv.DictReader(f)
+                if not reader.fieldnames:
+                    return False, "Berkas CSV kosong atau tidak memiliki header kolom."
+                header_bersih = {
+                    (h or "").strip().lower() for h in reader.fieldnames
+                }
+                kurang = sorted(kolom_wajib - header_bersih)
+                if kurang:
+                    return (
+                        False,
+                        f"Kolom wajib CSV tidak lengkap: {', '.join(kurang)}.",
+                    )
+
+                for nomor_baris, raw in enumerate(reader, start=2):
+                    baris = {
+                        (k or "").strip().lower(): ("" if v is None else str(v).strip())
+                        for k, v in raw.items()
+                        if k is not None
+                    }
+                    if not any(baris.values()):
+                        continue
+                    try:
+                        data_valid = validasi_data_barang(baris, wajib_stok=True)
+                        self.db.tambah_barang(data_valid, pelaku=role_bersih)
+                        berhasil += 1
+                    except (ValidationError, ValueError, OverflowError) as err:
+                        gagal.append(f"Baris {nomor_baris}: {err}")
+
+            if berhasil == 0 and not gagal:
+                return False, "Tidak ada baris data produk yang ditemukan di berkas CSV."
+
+            ringkasan = f"Impor selesai: {berhasil} produk ditambahkan"
+            if gagal:
+                contoh = "; ".join(gagal[:5])
+                sisa = f" (+{len(gagal) - 5} lainnya)" if len(gagal) > 5 else ""
+                ringkasan += f", {len(gagal)} baris dilewati ({contoh}{sisa})."
+            else:
+                ringkasan += "."
+            return berhasil > 0, ringkasan
+        except (ValidationError, PermissionError, UnicodeDecodeError, csv.Error, OSError) as err:
+            return False, str(err)
+
     def restore_database(self, role: str, path_sumber: str | Path) -> tuple[bool, str]:
         """Memulihkan basis data dari berkas cadangan (khusus Owner)."""
         try:
@@ -248,4 +345,100 @@ class StokService:
             self.db.update_profil_gudang(gudang_bersih, owner_bersih)
             return True, "Profil gudang berhasil diperbarui."
         except (ValidationError, PermissionError, ValueError, sqlite3.Error) as err:
+            return False, str(err)
+
+    def buat_template_csv(
+        self, role: str, path_tujuan: str | Path
+    ) -> tuple[bool, str]:
+        """Membuat berkas template CSV impor barang massal (khusus Owner)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "kelola_barang")
+            tujuan = Path(path_tujuan)
+            tujuan.parent.mkdir(parents=True, exist_ok=True)
+            with tujuan.open("w", newline="", encoding="utf-8-sig") as f:
+                writer = csv.writer(f, lineterminator="\n")
+                writer.writerow(
+                    [
+                        "kode_barang",
+                        "nama_barang",
+                        "kategori",
+                        "satuan",
+                        "harga_beli",
+                        "harga_jual",
+                        "stok",
+                        "min_stok",
+                    ]
+                )
+                writer.writerow(
+                    ["ATK99", "Spidol Snowman Hitam", "ATK", "Pcs", 6000, 8500, 20, 5]
+                )
+            return True, f"Template CSV berhasil disimpan ke {tujuan.name}."
+        except (ValidationError, PermissionError, OSError) as err:
+            return False, str(err)
+
+    def impor_csv_barang(
+        self, role: str, path_sumber: str | Path
+    ) -> tuple[bool, str]:
+        """Mengimpor banyak produk sekaligus dari berkas CSV (khusus Owner)."""
+        try:
+            role_bersih = validasi_role(role)
+            self.auth.pastikan_izin(role_bersih, "kelola_barang")
+            sumber = Path(path_sumber)
+            if not sumber.is_file():
+                return False, "Berkas CSV sumber tidak ditemukan."
+
+            kolom_wajib = {
+                "kode_barang",
+                "nama_barang",
+                "kategori",
+                "satuan",
+                "harga_beli",
+                "harga_jual",
+                "stok",
+            }
+            berhasil = 0
+            gagal: list[str] = []
+
+            with sumber.open("r", newline="", encoding="utf-8-sig") as f:
+                reader = csv.DictReader(f)
+                if not reader.fieldnames:
+                    return False, "Berkas CSV kosong atau tidak memiliki header kolom."
+                header_bersih = {
+                    (h or "").strip().lower() for h in reader.fieldnames
+                }
+                kurang = sorted(kolom_wajib - header_bersih)
+                if kurang:
+                    return (
+                        False,
+                        f"Kolom wajib CSV tidak lengkap: {', '.join(kurang)}.",
+                    )
+
+                for nomor_baris, raw in enumerate(reader, start=2):
+                    baris = {
+                        (k or "").strip().lower(): ("" if v is None else str(v).strip())
+                        for k, v in raw.items()
+                        if k is not None
+                    }
+                    if not any(baris.values()):
+                        continue
+                    try:
+                        data_valid = validasi_data_barang(baris, wajib_stok=True)
+                        self.db.tambah_barang(data_valid, pelaku=role_bersih)
+                        berhasil += 1
+                    except (ValidationError, ValueError, OverflowError) as err:
+                        gagal.append(f"Baris {nomor_baris}: {err}")
+
+            if berhasil == 0 and not gagal:
+                return False, "Tidak ada baris data produk yang ditemukan di berkas CSV."
+
+            ringkasan = f"Impor selesai: {berhasil} produk ditambahkan"
+            if gagal:
+                contoh = "; ".join(gagal[:5])
+                sisa = f" (+{len(gagal) - 5} lainnya)" if len(gagal) > 5 else ""
+                ringkasan += f", {len(gagal)} baris dilewati ({contoh}{sisa})."
+            else:
+                ringkasan += "."
+            return berhasil > 0, ringkasan
+        except (ValidationError, PermissionError, UnicodeDecodeError, csv.Error, OSError) as err:
             return False, str(err)
