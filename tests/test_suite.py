@@ -418,6 +418,31 @@ class TestFase2BackendSuite(unittest.TestCase):
                 Path.home() / "Library" / "Application Support" / "StokkuDesktop",
             )
 
+    def test_16_impor_csv_massal_dan_template(self):
+        tpl_path = Path(self._tmp_dir.name) / "template_barang.csv"
+        ok_k, msg_k = self.service.buat_template_csv(ROLE_KARYAWAN, tpl_path)
+        self.assertFalse(ok_k)
+        self.assertIn("Akses ditolak", msg_k)
+
+        ok_tpl, _ = self.service.buat_template_csv(ROLE_OWNER, tpl_path)
+        self.assertTrue(ok_tpl)
+        self.assertTrue(tpl_path.exists())
+
+        csv_path = Path(self._tmp_dir.name) / "impor_campuran.csv"
+        csv_path.write_text(
+            "kode_barang,nama_barang,kategori,satuan,harga_beli,harga_jual,stok,min_stok\n"
+            "BRG01,Penghapus Joyko,ATK,Pcs,1500,2500,30,5\n"
+            "ATK01,Duplikat Kode,ATK,Pcs,1000,2000,5,2\n"
+            "BRG02,Penggaris Besi,ATK,Pcs,4000,6000,12,3\n",
+            encoding="utf-8-sig",
+        )
+        ok_imp, msg_imp = self.service.impor_csv_barang(ROLE_OWNER, csv_path)
+        self.assertTrue(ok_imp)
+        self.assertIn("2 produk ditambahkan", msg_imp)
+        self.assertIn("1 baris dilewati", msg_imp)
+        self.assertIsNotNone(self.db.get_barang_by_kode("BRG01"))
+        self.assertIsNotNone(self.db.get_barang_by_kode("BRG02"))
+
 
 if __name__ == "__main__":
     unittest.main()
