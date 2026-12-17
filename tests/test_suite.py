@@ -443,6 +443,12 @@ class TestFase2BackendSuite(unittest.TestCase):
         self.assertIsNotNone(self.db.get_barang_by_kode("BRG01"))
         self.assertIsNotNone(self.db.get_barang_by_kode("BRG02"))
 
+    def test_17_init_db_bawaan_kosong_tanpa_data_dummy(self):
+        db_kosong = DatabaseManager(Path(self._tmp_dir.name) / "kosong.db")
+        db_kosong.init_db()
+        self.assertEqual(db_kosong.get_semua_barang(), [])
+        self.assertEqual(db_kosong.get_riwayat_mutasi(), [])
+
 
 if __name__ == "__main__":
     unittest.main()
