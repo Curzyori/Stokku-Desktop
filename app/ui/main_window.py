@@ -75,6 +75,7 @@ class StokkuApp:
         self._frame_halaman: dict[str, tk.Frame] = {}
 
         self._bangun_kerangka()
+        self._pasang_pintasan_keyboard()
         self.terapkan_tema(self.tema_aktif)
 
         if role_awal is not None:
@@ -260,9 +261,8 @@ class StokkuApp:
             baris_atas, text="Cari Kode/Nama:", font=("Noto Sans", 9, "bold")
         )
         self.lbl_cari.pack(side="left", padx=(0, 6))
-        ttk.Entry(baris_atas, textvariable=self.var_cari, width=24).pack(
-            side="left", padx=(0, 10)
-        )
+        self.entry_cari = ttk.Entry(baris_atas, textvariable=self.var_cari, width=24)
+        self.entry_cari.pack(side="left", padx=(0, 10))
 
         self.btn_filter_semua = ttk.Button(
             baris_atas,
@@ -624,6 +624,11 @@ class StokkuApp:
             hanya_kritis=self.hanya_kritis_aktif,
         )
         self.tabel_stok.muat_data(daftar, role=self.role_aktif)
+        hint_pintasan = (
+            "Pintasan: Ctrl+N Tambah, Ctrl+I Masuk, Ctrl+O Keluar, Ctrl+F Cari"
+            if self.role_aktif == ROLE_OWNER
+            else "Pintasan: Ctrl+I Masuk, Ctrl+O Keluar, Ctrl+F Cari"
+        )
         if not daftar:
             if self.hanya_kritis_aktif:
                 self.var_status_stok.set(
@@ -634,10 +639,14 @@ class StokkuApp:
                     f"Tidak ada barang yang cocok dengan '{kata_kunci}'. Kosongkan kolom cari untuk menampilkan semua."
                 )
             else:
-                self.var_status_stok.set("Belum ada data barang tersimpan di gudang.")
+                self.var_status_stok.set(
+                    f"Belum ada data barang tersimpan di gudang.  |  {hint_pintasan}"
+                )
         else:
             mode_teks = "kritis" if self.hanya_kritis_aktif else "aktif"
-            self.var_status_stok.set(f"Menampilkan {len(daftar)} produk ({mode_teks}).")
+            self.var_status_stok.set(
+                f"Menampilkan {len(daftar)} produk ({mode_teks}).  |  {hint_pintasan}"
+            )
 
     def muat_tabel_riwayat(self) -> None:
         for jenis, btn in self.tombol_filter_riwayat.items():
@@ -938,6 +947,39 @@ class StokkuApp:
             f"Terjadi galat tak terduga:\n{exc_value}\n\nRincian tercatat di berkas log.",
             parent=self.root,
         )
+
+    def _pasang_pintasan_keyboard(self) -> None:
+        def _fokus_cari(_event=None) -> str:
+            self.pilih_halaman("stok")
+            self.entry_cari.focus_set()
+            self.entry_cari.select_range(0, tk.END)
+            return "break"
+
+        def _hanya_owner(aksi) -> None:
+            if self.role_aktif == ROLE_OWNER:
+                aksi()
+
+        def _hapus_dari_pintasan(_event=None) -> None:
+            fokus = self.root.focus_get()
+            if isinstance(fokus, (tk.Entry, ttk.Entry, ttk.Combobox)):
+                return
+            if self.role_aktif == ROLE_OWNER and self.halaman_aktif == "stok":
+                self._hapus_terpilih()
+
+        for seq, cb in (
+            ("<Control-n>", lambda _e: _hanya_owner(self._buka_tambah)),
+            ("<Control-N>", lambda _e: _hanya_owner(self._buka_tambah)),
+            ("<Control-e>", lambda _e: _hanya_owner(self._buka_ubah)),
+            ("<Control-E>", lambda _e: _hanya_owner(self._buka_ubah)),
+            ("<Control-i>", lambda _e: self._buka_mutasi("MASUK")),
+            ("<Control-I>", lambda _e: self._buka_mutasi("MASUK")),
+            ("<Control-o>", lambda _e: self._buka_mutasi("KELUAR")),
+            ("<Control-O>", lambda _e: self._buka_mutasi("KELUAR")),
+            ("<Control-f>", _fokus_cari),
+            ("<Control-F>", _fokus_cari),
+            ("<Delete>", _hapus_dari_pintasan),
+        ):
+            self.root.bind(seq, cb)
 
     def _buka_profil_gudang(self) -> None:
         ProfilGudangDialog(
