@@ -172,8 +172,18 @@ class PandasReporter:
         return rekap
 
     def statistik_deskriptif(self, role: str) -> dict:
-        """Menghitung ringkasan statistik inventaris dari DataFrame barang."""
+        """Menghitung ringkasan valuasi sisa stok dan realisasi mutasi keluar."""
         df = self.buat_dataframe_barang(role)
+        keluar = self.stok_service.riwayat_mutasi(role=role, filter_jenis="KELUAR")
+        unit_keluar = sum(int(r["jumlah"]) for r in keluar)
+        nilai_keluar_modal = sum(
+            int(r["jumlah"]) * int(r.get("harga_beli", 0)) for r in keluar
+        )
+        nilai_keluar_jual = sum(
+            int(r["jumlah"]) * int(r.get("harga_jual", 0)) for r in keluar
+        )
+        laba_keluar_tercatat = nilai_keluar_jual - nilai_keluar_modal
+
         if df.empty:
             return {
                 "total_sku": 0,
@@ -184,6 +194,10 @@ class PandasReporter:
                 "jumlah_kritis": 0,
                 "produk_stok_terbanyak": "-",
                 "produk_stok_tersedikit": "-",
+                "unit_keluar": unit_keluar,
+                "nilai_keluar_modal": nilai_keluar_modal,
+                "nilai_keluar_jual": nilai_keluar_jual,
+                "laba_keluar_tercatat": laba_keluar_tercatat,
             }
 
         idx_max = df["Stok"].idxmax()
@@ -201,6 +215,10 @@ class PandasReporter:
             "produk_stok_tersedikit": (
                 f"{df.loc[idx_min, 'Nama Barang']} ({int(df.loc[idx_min, 'Stok'])} {df.loc[idx_min, 'Satuan']})"
             ),
+            "unit_keluar": unit_keluar,
+            "nilai_keluar_modal": nilai_keluar_modal,
+            "nilai_keluar_jual": nilai_keluar_jual,
+            "laba_keluar_tercatat": laba_keluar_tercatat,
         }
 
     def _tulis_csv_dengan_profil(self, df: Any, tujuan: Path) -> None:
