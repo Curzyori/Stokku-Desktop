@@ -38,14 +38,14 @@ class StokTableView(ttk.Frame):
     )
 
     KOLOM_KARYAWAN = (
-        ("kode_barang", "Kode", 85, "center"),
-        ("nama_barang", "Nama Barang", 260, "w"),
-        ("kategori", "Kategori", 110, "w"),
-        ("satuan", "Satuan", 80, "center"),
-        ("harga_jual", "Harga Jual", 120, "e"),
-        ("stok", "Stok", 75, "center"),
-        ("min_stok", "Min", 65, "center"),
-        ("status", "Status", 95, "center"),
+        ("kode_barang", "Kode", 72, "center"),
+        ("nama_barang", "Nama Barang", 215, "w"),
+        ("kategori", "Kategori", 95, "w"),
+        ("satuan", "Satuan", 65, "center"),
+        ("harga_jual", "Harga Jual", 105, "e"),
+        ("stok", "Stok", 65, "center"),
+        ("min_stok", "Min", 58, "center"),
+        ("status", "Status", 85, "center"),
     )
 
     def __init__(self, parent: tk.Misc) -> None:

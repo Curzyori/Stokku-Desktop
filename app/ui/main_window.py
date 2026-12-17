@@ -298,6 +298,9 @@ class StokkuApp:
         self.frame_aksi_owner = tk.Frame(baris_aksi)
         self.frame_aksi_owner.pack(side="right")
         ttk.Button(
+            self.frame_aksi_owner, text="Impor CSV", command=self._impor_csv_barang
+        ).pack(side="left", padx=(0, 6))
+        ttk.Button(
             self.frame_aksi_owner, text="Tambah Produk", command=self._buka_tambah
         ).pack(side="left", padx=(0, 6))
         ttk.Button(
@@ -360,6 +363,9 @@ class StokkuApp:
         ).pack(side="left", padx=(0, 8))
         ttk.Button(
             aksi, text="Ekspor Mutasi (CSV)", command=self._ekspor_csv_mutasi
+        ).pack(side="left", padx=(0, 8))
+        ttk.Button(
+            aksi, text="Template CSV", command=self._unduh_template_csv
         ).pack(side="left", padx=(0, 8))
         ttk.Button(
             aksi, text="Backup DB", command=self._backup_database
@@ -663,9 +669,13 @@ class StokkuApp:
         stat = self.reporter.statistik_deskriptif(self.role_aktif)
         self.var_stat_pandas.set(
             f"Gudang: {profil['nama_gudang']}   |   Pemilik: {profil['nama_owner']}\n"
-            f"Total Modal: {format_rupiah(stat['total_modal'])}   |   "
-            f"Estimasi Omzet: {format_rupiah(stat['total_omzet'])}   |   "
-            f"Potensi Laba: {format_rupiah(stat['potensi_laba'])}\n"
+            f"Aset Sisa Stok: Modal {format_rupiah(stat['total_modal'])}   |   "
+            f"Proyeksi Omzet {format_rupiah(stat['total_omzet'])}   |   "
+            f"Proyeksi Laba {format_rupiah(stat['potensi_laba'])}\n"
+            f"Mutasi Keluar Tercatat: {stat['unit_keluar']} unit   |   "
+            f"HPP Keluar {format_rupiah(stat['nilai_keluar_modal'])}   |   "
+            f"Nilai Jual Keluar {format_rupiah(stat['nilai_keluar_jual'])}   |   "
+            f"Margin Keluar {format_rupiah(stat['laba_keluar_tercatat'])}\n"
             f"Stok Terbanyak: {stat['produk_stok_terbanyak']}   |   "
             f"Stok Tersedikit: {stat['produk_stok_tersedikit']}"
         )
@@ -784,6 +794,37 @@ class StokkuApp:
         else:
             messagebox.showerror("Ekspor Gagal", pesan, parent=self.root)
 
+    def _impor_csv_barang(self) -> None:
+        path = filedialog.askopenfilename(
+            parent=self.root,
+            title="Pilih Berkas CSV Produk untuk Diimpor",
+            filetypes=[("Berkas CSV", "*.csv")],
+        )
+        if not path:
+            return
+        sukses, pesan = self.stok_service.impor_csv_barang(self.role_aktif, path)
+        self.segarkan_semua()
+        if sukses:
+            messagebox.showinfo("Impor CSV", pesan, parent=self.root)
+        else:
+            messagebox.showerror("Impor CSV Gagal", pesan, parent=self.root)
+
+    def _unduh_template_csv(self) -> None:
+        path = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="Simpan Template CSV Impor Produk",
+            defaultextension=".csv",
+            initialfile="template_impor_stokku.csv",
+            filetypes=[("Berkas CSV", "*.csv")],
+        )
+        if not path:
+            return
+        sukses, pesan = self.stok_service.buat_template_csv(self.role_aktif, path)
+        if sukses:
+            messagebox.showinfo("Template CSV", pesan, parent=self.root)
+        else:
+            messagebox.showerror("Gagal Menyimpan Template", pesan, parent=self.root)
+
     def _ekspor_csv_mutasi(self) -> None:
         path = filedialog.asksaveasfilename(
             parent=self.root,
@@ -801,6 +842,37 @@ class StokkuApp:
             messagebox.showinfo("Ekspor Berhasil", pesan, parent=self.root)
         else:
             messagebox.showerror("Ekspor Gagal", pesan, parent=self.root)
+
+    def _impor_csv_barang(self) -> None:
+        path = filedialog.askopenfilename(
+            parent=self.root,
+            title="Pilih Berkas CSV Produk untuk Diimpor",
+            filetypes=[("Berkas CSV", "*.csv")],
+        )
+        if not path:
+            return
+        sukses, pesan = self.stok_service.impor_csv_barang(self.role_aktif, path)
+        self.segarkan_semua()
+        if sukses:
+            messagebox.showinfo("Impor CSV", pesan, parent=self.root)
+        else:
+            messagebox.showerror("Impor CSV Gagal", pesan, parent=self.root)
+
+    def _unduh_template_csv(self) -> None:
+        path = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="Simpan Template CSV Impor Produk",
+            defaultextension=".csv",
+            initialfile="template_impor_stokku.csv",
+            filetypes=[("Berkas CSV", "*.csv")],
+        )
+        if not path:
+            return
+        sukses, pesan = self.stok_service.buat_template_csv(self.role_aktif, path)
+        if sukses:
+            messagebox.showinfo("Template CSV", pesan, parent=self.root)
+        else:
+            messagebox.showerror("Gagal Menyimpan Template", pesan, parent=self.root)
 
     def _backup_database(self) -> None:
         path = filedialog.asksaveasfilename(
