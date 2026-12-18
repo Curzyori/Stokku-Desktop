@@ -43,6 +43,10 @@ KOLOM_MUTASI = [
     "Jumlah",
     "Stok Sebelum",
     "Stok Sesudah",
+    "Harga Beli",
+    "Harga Jual",
+    "Nilai Modal (HPP)",
+    "Nilai Jual",
     "Pelaku",
     "Keterangan",
 ]
@@ -128,20 +132,28 @@ class PandasReporter:
         if not riwayat:
             return pd.DataFrame(columns=KOLOM_MUTASI)
 
-        baris = [
-            {
-                "Tanggal": row["tanggal"],
-                "Kode": row["kode_barang"],
-                "Nama Barang": row["nama_barang"],
-                "Jenis": row["jenis_transaksi"],
-                "Jumlah": int(row["jumlah"]),
-                "Stok Sebelum": int(row["stok_sebelum"]),
-                "Stok Sesudah": int(row["stok_sesudah"]),
-                "Pelaku": row["pelaku"],
-                "Keterangan": row["keterangan"] or "",
-            }
-            for row in riwayat
-        ]
+        baris = []
+        for row in riwayat:
+            jumlah = int(row["jumlah"])
+            harga_beli = int(row.get("harga_beli", 0))
+            harga_jual = int(row.get("harga_jual", 0))
+            baris.append(
+                {
+                    "Tanggal": row["tanggal"],
+                    "Kode": row["kode_barang"],
+                    "Nama Barang": row["nama_barang"],
+                    "Jenis": row["jenis_transaksi"],
+                    "Jumlah": jumlah,
+                    "Stok Sebelum": int(row["stok_sebelum"]),
+                    "Stok Sesudah": int(row["stok_sesudah"]),
+                    "Harga Beli": harga_beli,
+                    "Harga Jual": harga_jual,
+                    "Nilai Modal (HPP)": jumlah * harga_beli,
+                    "Nilai Jual": jumlah * harga_jual,
+                    "Pelaku": row["pelaku"],
+                    "Keterangan": row["keterangan"] or "",
+                }
+            )
         return pd.DataFrame(baris, columns=KOLOM_MUTASI)
 
     def rekapitulasi_kategori(self, role: str) -> Any:
@@ -164,12 +176,17 @@ class PandasReporter:
                     "Jumlah SKU": ("Kode", "count"),
                     "Total Unit": ("Stok", "sum"),
                     "Total Nilai Modal": ("Nilai Modal", "sum"),
-                    "Rata-rata Harga Beli": ("Harga Beli", "mean"),
+                    "_Mean SKU": ("Harga Beli", "mean"),
                 }
             )
         )
-        rekap["Rata-rata Harga Beli"] = rekap["Rata-rata Harga Beli"].round(0).astype(int)
-        return rekap
+        rekap["Rata-rata Harga Beli"] = rekap.apply(
+            lambda r: round(r["Total Nilai Modal"] / r["Total Unit"])
+            if r["Total Unit"] > 0
+            else round(r["_Mean SKU"]),
+            axis=1,
+        ).astype(int)
+        return rekap[kolom_rekap]
 
     def statistik_deskriptif(self, role: str) -> dict:
         """Menghitung ringkasan valuasi sisa stok dan realisasi mutasi keluar."""

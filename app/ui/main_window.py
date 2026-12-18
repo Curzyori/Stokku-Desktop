@@ -635,9 +635,9 @@ class StokkuApp:
         )
         self.tabel_stok.muat_data(daftar, role=self.role_aktif)
         hint_pintasan = (
-            "Pintasan: Ctrl+N Tambah, Ctrl+I Masuk, Ctrl+O Keluar, Ctrl+F Cari"
+            "Pintasan: Ctrl+N Tambah, Ctrl+I Masuk, Ctrl+O Keluar, Ctrl+M Sekaligus, Ctrl+F Cari"
             if self.role_aktif == ROLE_OWNER
-            else "Pintasan: Ctrl+I Masuk, Ctrl+O Keluar, Ctrl+F Cari"
+            else "Pintasan: Ctrl+I Masuk, Ctrl+O Keluar, Ctrl+M Sekaligus, Ctrl+F Cari"
         )
         if not daftar:
             if self.hanya_kritis_aktif:
@@ -1001,6 +1001,8 @@ class StokkuApp:
             ("<Control-I>", lambda _e: self._buka_mutasi("MASUK")),
             ("<Control-o>", lambda _e: self._buka_mutasi("KELUAR")),
             ("<Control-O>", lambda _e: self._buka_mutasi("KELUAR")),
+            ("<Control-m>", lambda _e: self._buka_mutasi_massal()),
+            ("<Control-M>", lambda _e: self._buka_mutasi_massal()),
             ("<Control-f>", _fokus_cari),
             ("<Control-F>", _fokus_cari),
             ("<Delete>", _hapus_dari_pintasan),
