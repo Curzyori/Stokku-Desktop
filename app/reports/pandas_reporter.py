@@ -157,13 +157,15 @@ class PandasReporter:
         return pd.DataFrame(baris, columns=KOLOM_MUTASI)
 
     def rekapitulasi_kategori(self, role: str) -> Any:
-        """Mengagregasi jumlah SKU, unit, nilai modal, dan rata-rata harga beli per kategori."""
+        """Mengagregasi jumlah SKU, unit, modal, omzet, laba, dan rata-rata harga beli per kategori."""
         df = self.buat_dataframe_barang(role)
         kolom_rekap = [
             "Kategori",
             "Jumlah SKU",
             "Total Unit",
             "Total Nilai Modal",
+            "Estimasi Omzet",
+            "Potensi Laba",
             "Rata-rata Harga Beli",
         ]
         if df.empty:
@@ -176,6 +178,8 @@ class PandasReporter:
                     "Jumlah SKU": ("Kode", "count"),
                     "Total Unit": ("Stok", "sum"),
                     "Total Nilai Modal": ("Nilai Modal", "sum"),
+                    "Estimasi Omzet": ("Estimasi Omzet", "sum"),
+                    "Potensi Laba": ("Potensi Laba", "sum"),
                     "_Mean SKU": ("Harga Beli", "mean"),
                 }
             )
