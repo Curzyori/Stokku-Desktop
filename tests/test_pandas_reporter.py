@@ -65,6 +65,8 @@ class TestPandasReporterFase2(unittest.TestCase):
         self.assertEqual(int(atk["Jumlah SKU"]), 2)
         self.assertEqual(int(atk["Total Unit"]), 19)
         self.assertEqual(int(atk["Total Nilai Modal"]), 62500)
+        # Rata-rata tertimbang per unit: round(62500 / 19) = 3289
+        self.assertEqual(int(atk["Rata-rata Harga Beli"]), 3289)
 
         stat = self.reporter.statistik_deskriptif(ROLE_OWNER)
         self.assertEqual(stat["total_sku"], 3)
@@ -160,6 +162,39 @@ class TestPandasReporterFase2(unittest.TestCase):
         self.assertEqual(stat["nilai_keluar_modal"], 7000)
         self.assertEqual(stat["nilai_keluar_jual"], 10000)
         self.assertEqual(stat["laba_keluar_tercatat"], 3000)
+
+    def test_09_kolom_nilai_snapshot_mutasi_dan_rekap_stok_nol(self):
+        krt01 = self.db.get_barang_by_kode("KRT01")
+        ok_out, _ = self.service.transaksi_keluar(ROLE_OWNER, krt01["id"], 3, "Penjualan")
+        self.assertTrue(ok_out)
+
+        df_keluar = self.reporter.buat_dataframe_mutasi(ROLE_OWNER, "KELUAR")
+        self.assertEqual(len(df_keluar), 1)
+        row = df_keluar.iloc[0]
+        self.assertEqual(int(row["Harga Beli"]), 42000)
+        self.assertEqual(int(row["Harga Jual"]), 48000)
+        self.assertEqual(int(row["Nilai Modal (HPP)"]), 126000)
+        self.assertEqual(int(row["Nilai Jual"]), 144000)
+
+        # Pastikan fallback rata-rata harga beli aman saat Total Unit kategori = 0
+        ok_add, _ = self.service.tambah_barang_baru(
+            ROLE_OWNER,
+            {
+                "kode_barang": "ELK01",
+                "nama_barang": "Kabel Data",
+                "kategori": "Elektronik",
+                "satuan": "Pcs",
+                "harga_beli": 15000,
+                "harga_jual": 25000,
+                "stok": 0,
+                "min_stok": 2,
+            },
+        )
+        self.assertTrue(ok_add)
+        rekap = self.reporter.rekapitulasi_kategori(ROLE_OWNER)
+        elk = rekap[rekap["Kategori"] == "Elektronik"].iloc[0]
+        self.assertEqual(int(elk["Total Unit"]), 0)
+        self.assertEqual(int(elk["Rata-rata Harga Beli"]), 15000)
 
 
 if __name__ == "__main__":
