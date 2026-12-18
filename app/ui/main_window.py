@@ -412,11 +412,13 @@ class StokkuApp:
         self.lbl_judul_rekap.pack(anchor="w", pady=(0, 6))
 
         kolom_rekap = (
-            ("kategori", "Kategori", 160, "w"),
-            ("sku", "Jumlah SKU", 110, "center"),
-            ("unit", "Total Unit", 110, "center"),
-            ("modal", "Total Nilai Modal", 160, "e"),
-            ("rata", "Rata-rata Harga Beli", 160, "e"),
+            ("kategori", "Kategori", 130, "w"),
+            ("sku", "Jumlah SKU", 85, "center"),
+            ("unit", "Total Unit", 85, "center"),
+            ("modal", "Total Nilai Modal", 135, "e"),
+            ("omzet", "Estimasi Omzet", 135, "e"),
+            ("laba", "Potensi Laba", 135, "e"),
+            ("rata", "Rata-rata Harga Beli", 140, "e"),
         )
         self.tree_rekap = ttk.Treeview(
             self.halaman_laporan,
@@ -710,6 +712,8 @@ class StokkuApp:
                     int(row["Jumlah SKU"]),
                     int(row["Total Unit"]),
                     format_rupiah(row["Total Nilai Modal"]),
+                    format_rupiah(row["Estimasi Omzet"]),
+                    format_rupiah(row["Potensi Laba"]),
                     format_rupiah(row["Rata-rata Harga Beli"]),
                 ),
             )

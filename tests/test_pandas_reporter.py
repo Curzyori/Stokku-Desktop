@@ -65,6 +65,10 @@ class TestPandasReporterFase2(unittest.TestCase):
         self.assertEqual(int(atk["Jumlah SKU"]), 2)
         self.assertEqual(int(atk["Total Unit"]), 19)
         self.assertEqual(int(atk["Total Nilai Modal"]), 62500)
+        # Estimasi Omzet: (15*5000) + (4*3500) = 75000 + 14000 = 89000
+        self.assertEqual(int(atk["Estimasi Omzet"]), 89000)
+        # Potensi Laba: 89000 - 62500 = 26500
+        self.assertEqual(int(atk["Potensi Laba"]), 26500)
         # Rata-rata tertimbang per unit: round(62500 / 19) = 3289
         self.assertEqual(int(atk["Rata-rata Harga Beli"]), 3289)
 
