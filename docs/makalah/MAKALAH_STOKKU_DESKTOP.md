@@ -114,7 +114,7 @@ Ruang lingkup aplikasi ditetapkan sesuai batasan akademik semester 1 sebagai ber
 
 ### 1.4 Metode Pengembangan Perangkat Lunak
 Pengembangan Stokku Desktop menerapkan pendekatan modular (*modular development*) dengan pembagian berkas terisolasi untuk mencegah konflik penggabungan kode pada Git:
-1. **Lapisan Basis Data (`app/database/db_manager.py`, PIC: Yuken Velino):** Koneksi SQLite3 WAL, pembuatan skema 4 tabel, *seeding* awal satu kali (`db_initialized`), *backup*/*restore*, dan kueri berparameter.
+1. **Lapisan Basis Data (`app/database/db_manager.py`, PIC: Yuken Velino):** Koneksi SQLite3 WAL, pembuatan skema 4 tabel bersih tanpa data dummy bawaan (`db_initialized`), *backup*/*restore*, dan kueri berparameter.
 2. **Lapisan Layanan & Validasi (`app/services/`, PIC: Yuken Velino):** Validasi input (`validator.py`), autentikasi PIN serta kontrol izin (`auth_service.py`), dan layanan mutasi stok (`stok_service.py`).
 3. **Lapisan Pelaporan (`app/reports/pandas_reporter.py`, PIC: Renkyna Aftania Nasution):** Pengolahan DataFrame Pandas, agregasi kategori, statistik deskriptif, dan ekspor CSV.
 4. **Lapisan Antarmuka & Poster (`app/ui/` dan `docs/poster/`, PIC: Mahardika Athaillah):** Dialog login PIN, tabel `ttk.Treeview`, dialog form tambah/ubah/mutasi, jendela utama, dan poster A4.

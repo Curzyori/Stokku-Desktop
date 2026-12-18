@@ -14,8 +14,8 @@ Dokumen ini disusun sebagai pegangan cepat saat tanya jawab dosen penguji, dibag
    - Stokku Desktop dirancang *offline-first* untuk UMKM agar bisa langsung dijalankan tanpa instalasi server database terpisah. SQLite3 sudah bawaan standar Python, mendukung transaksi ACID (`commit()`/`rollback()`), dan berjalan dalam mode **WAL** (`PRAGMA journal_mode = WAL`) dengan `busy_timeout = 5000 ms`.
 2. **Bagaimana memastikan stok tidak pernah minus?**
    - Validasi dilakukan berlapis: di `validator.py` (`validasi_stok_keluar`), di `stok_service.py` (`transaksi_keluar`), dan dikunci ulang secara atomik di `db_manager.py` (`catat_mutasi`) sebelum `UPDATE barang`. Jika kuantitas melebihi `stok_sebelum`, transaksi di-`rollback()` otomatis.
-3. **Kenapa data contoh tidak muncul lagi setelah semua barang dihapus?**
-   - Di `init_db()`, sistem memakai penanda `db_initialized` di tabel `pengaturan_aplikasi`. Seeding `DATA_AWAL` hanya berjalan satu kali saat `db_initialized` belum ada dan tabel `barang` kosong.
+3. **Bagaimana kondisi database saat aplikasi pertama kali dijalankan?**
+   - Aplikasi memulai dari **database kosong (0 produk)** tanpa data contoh dummy agar pencatatan gudang UMKM langsung bersih dan akurat sejak hari pertama. Produk dapat ditambahkan satuan atau banyak sekaligus melalui fitur **Impor CSV**.
 4. **Bagaimana cara mengamankan PIN dan mencegah brute-force?**
    - PIN tidak disimpan sebagai teks biasa, melainkan di-hash menggunakan **PBKDF2-HMAC-SHA256** (`200.000` iterasi dengan *salt* acak 16-byte per peran) dan dibandingkan memakai `hmac.compare_digest`. Jika salah 5 kali berturut-turut, login peran tersebut dikunci `30` detik (`AuthService._sisa_kunci`).
 5. **Bagaimana agar user tidak perlu input barang satu per satu?**

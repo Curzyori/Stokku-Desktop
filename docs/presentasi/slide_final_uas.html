@@ -465,7 +465,7 @@
             <li>Seluruh kueri SQL memakai parameter pengganti <span class="mono">?</span> untuk mencegah SQL injection.</li>
             <li>Mutasi stok dan pencatatan riwayat dijalankan dalam satu transaksi atomik (<span class="mono">commit</span> / <span class="mono">rollback</span>).</li>
             <li>Seluruh koneksi ditutup lewat <em>context manager</em> <span class="mono">_buka_koneksi()</span> (teruji 0 <span class="mono">ResourceWarning</span>).</li>
-            <li>Seed otomatis 3 produk awal (<span class="mono">ATK01</span>, <span class="mono">ATK02</span>, <span class="mono">KRT01</span>) jika database baru dibuat.</li>
+            <li>Database baru langsung siap pakai dalam kondisi bersih (<span class="mono">0 produk</span>) tanpa data dummy bawaan; pengisian cepat tersedia lewat <strong>Impor CSV</strong>.</li>
           </ul>
         </div>
       </div>

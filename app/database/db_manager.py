@@ -17,39 +17,6 @@ DEFAULT_DB_PATH = get_data_dir() / "stok_gudang.db"
 DEFAULT_PIN_OWNER = "1234"
 DEFAULT_PIN_KARYAWAN = "0000"
 
-DATA_AWAL = [
-    {
-        "kode_barang": "ATK01",
-        "nama_barang": "Buku Tulis Kiky 38 Lembar",
-        "kategori": "ATK",
-        "satuan": "Pcs",
-        "harga_beli": 3500,
-        "harga_jual": 5000,
-        "stok": 15,
-        "min_stok": 5,
-    },
-    {
-        "kode_barang": "ATK02",
-        "nama_barang": "Pulpen Faster C600 Hitam",
-        "kategori": "ATK",
-        "satuan": "Pcs",
-        "harga_beli": 2500,
-        "harga_jual": 3500,
-        "stok": 4,
-        "min_stok": 5,
-    },
-    {
-        "kode_barang": "KRT01",
-        "nama_barang": "Kertas HVS Sinar Dunia A4 75gr",
-        "kategori": "Kertas",
-        "satuan": "Rim",
-        "harga_beli": 42000,
-        "harga_jual": 48000,
-        "stok": 10,
-        "min_stok": 3,
-    },
-]
-
 
 PBKDF2_ITERATIONS = 200_000
 
@@ -112,8 +79,8 @@ class DatabaseManager:
         finally:
             conn.close()
 
-    def init_db(self, seed_awal: bool = False) -> None:
-        """Membuat skema tabel basis data (opsional seeding data contoh untuk pengujian)."""
+    def init_db(self) -> None:
+        """Membuat skema tabel basis data serta pengaturan bawaan aplikasi."""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         sekarang = _waktu_sekarang()
 
@@ -244,61 +211,10 @@ class DatabaseManager:
                 "INSERT OR IGNORE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
                 ("nama_owner", "Pemilik Usaha", sekarang),
             )
-
-            if seed_awal:
-                sudah_inisialisasi = conn.execute(
-                    "SELECT nilai FROM pengaturan_aplikasi WHERE kunci = 'db_initialized'"
-                ).fetchone()
-                jumlah_barang = conn.execute("SELECT COUNT(*) FROM barang").fetchone()[0]
-                if sudah_inisialisasi is None and jumlah_barang == 0:
-                    for item in DATA_AWAL:
-                        cur = conn.execute(
-                            """
-                            INSERT INTO barang (
-                                kode_barang, nama_barang, kategori, satuan,
-                                harga_beli, harga_jual, stok, min_stok, updated_at
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                            """,
-                            (
-                                item["kode_barang"],
-                                item["nama_barang"],
-                                item["kategori"],
-                                item["satuan"],
-                                item["harga_beli"],
-                                item["harga_jual"],
-                                item["stok"],
-                                item["min_stok"],
-                                sekarang,
-                            ),
-                        )
-                        conn.execute(
-                            """
-                            INSERT INTO riwayat_transaksi (
-                                barang_id, kode_barang, nama_barang, jenis_transaksi,
-                                jumlah, stok_sebelum, stok_sesudah, pelaku, keterangan,
-                                tanggal, harga_beli, harga_jual
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                            """,
-                            (
-                                cur.lastrowid,
-                                item["kode_barang"],
-                                item["nama_barang"],
-                                "MASUK",
-                                item["stok"],
-                                0,
-                                item["stok"],
-                                "OWNER",
-                                "Saldo Awal Sistem",
-                                sekarang,
-                                item["harga_beli"],
-                                item["harga_jual"],
-                            ),
-                        )
-                if sudah_inisialisasi is None:
-                    conn.execute(
-                        "INSERT OR REPLACE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
-                        ("db_initialized", "1", sekarang),
-                    )
+            conn.execute(
+                "INSERT OR IGNORE INTO pengaturan_aplikasi (kunci, nilai, updated_at) VALUES (?, ?, ?)",
+                ("db_initialized", "1", sekarang),
+            )
             conn.commit()
 
     def get_semua_barang(self, kata_kunci: str = "") -> list[dict]:
@@ -674,4 +590,4 @@ class DatabaseManager:
             ) from err
         finally:
             src.close()
-        self.init_db(seed_awal=False)
+        self.init_db()
