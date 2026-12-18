@@ -16,6 +16,7 @@ from app.reports.pandas_reporter import (
 )
 from app.services.auth_service import ROLE_KARYAWAN, ROLE_OWNER, AuthService
 from app.services.stok_service import StokService
+from tests.test_suite import seed_produk_uji
 
 
 @unittest.skipUnless(cek_ketersediaan_pandas(), "Pustaka pandas belum terpasang")
@@ -23,7 +24,8 @@ class TestPandasReporterFase2(unittest.TestCase):
     def setUp(self):
         self._tmp_dir = tempfile.TemporaryDirectory()
         self.db = DatabaseManager(Path(self._tmp_dir.name) / "test_laporan.db")
-        self.db.init_db(seed_awal=True)
+        self.db.init_db()
+        seed_produk_uji(self.db)
         self.auth = AuthService(self.db)
         self.service = StokService(self.db, self.auth)
         self.reporter = PandasReporter(self.service)
@@ -84,7 +86,7 @@ class TestPandasReporterFase2(unittest.TestCase):
         self.assertTrue(csv_barang.exists())
         self.assertTrue(csv_mutasi.exists())
         self.assertIn("ATK01", csv_barang.read_text(encoding="utf-8-sig"))
-        self.assertIn("Saldo Awal Sistem", csv_mutasi.read_text(encoding="utf-8-sig"))
+        self.assertIn("Pendaftaran Produk Baru", csv_mutasi.read_text(encoding="utf-8-sig"))
 
     def test_05_karyawan_ditolak_akses_dan_ekspor(self):
         with self.assertRaises(PermissionError):

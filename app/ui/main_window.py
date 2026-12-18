@@ -36,7 +36,7 @@ class StokkuApp:
     ) -> None:
         self.logger = get_logger(log_path=log_path)
         self.db = DatabaseManager(db_path)
-        self.db.init_db(seed_awal=False)
+        self.db.init_db()
         self.auth = AuthService(self.db)
         self.stok_service = StokService(self.db, self.auth)
         self.reporter = PandasReporter(self.stok_service)

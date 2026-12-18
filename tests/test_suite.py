@@ -29,20 +29,63 @@ from app.utils.logger import get_logger
 from app.utils.paths import get_asset_path, get_data_dir
 
 
+PRODUK_UJI = [
+    {
+        "kode_barang": "ATK01",
+        "nama_barang": "Buku Tulis Kiky 38 Lembar",
+        "kategori": "ATK",
+        "satuan": "Pcs",
+        "harga_beli": 3500,
+        "harga_jual": 5000,
+        "stok": 15,
+        "min_stok": 5,
+    },
+    {
+        "kode_barang": "ATK02",
+        "nama_barang": "Pulpen Faster C600 Hitam",
+        "kategori": "ATK",
+        "satuan": "Pcs",
+        "harga_beli": 2500,
+        "harga_jual": 3500,
+        "stok": 4,
+        "min_stok": 5,
+    },
+    {
+        "kode_barang": "KRT01",
+        "nama_barang": "Kertas HVS Sinar Dunia A4 75gr",
+        "kategori": "Kertas",
+        "satuan": "Rim",
+        "harga_beli": 42000,
+        "harga_jual": 48000,
+        "stok": 10,
+        "min_stok": 3,
+    },
+]
+
+
+def seed_produk_uji(db: DatabaseManager) -> None:
+    """Mengisi data contoh lokal khusus untuk pengujian unit."""
+    for item in PRODUK_UJI:
+        db.tambah_barang(item, pelaku=ROLE_OWNER)
+
+
 class TestFase2BackendSuite(unittest.TestCase):
     def setUp(self):
         self._tmp_dir = tempfile.TemporaryDirectory()
         self.db_path = Path(self._tmp_dir.name) / "test_stok.db"
         self.db = DatabaseManager(self.db_path)
-        self.db.init_db(seed_awal=True)
+        self.db.init_db()
+        seed_produk_uji(self.db)
         self.auth = AuthService(self.db)
         self.service = StokService(self.db, self.auth)
 
     def tearDown(self):
         self._tmp_dir.cleanup()
 
-    def test_01_inisialisasi_db_dan_idempoten(self):
-        with self.db._buka_koneksi() as conn:
+    def test_01_inisialisasi_db_kosong_dan_idempoten(self):
+        db_kosong = DatabaseManager(Path(self._tmp_dir.name) / "kosong.db")
+        db_kosong.init_db()
+        with db_kosong._buka_koneksi() as conn:
             tabel = {
                 row["name"]
                 for row in conn.execute(
@@ -50,13 +93,13 @@ class TestFase2BackendSuite(unittest.TestCase):
                 ).fetchall()
             }
         self.assertTrue({"barang", "riwayat_transaksi", "pengaturan_akses"}.issubset(tabel))
-        self.assertEqual(len(self.db.get_semua_barang()), 3)
-        self.assertEqual(len(self.db.get_riwayat_mutasi()), 3)
+        self.assertEqual(len(db_kosong.get_semua_barang()), 0)
+        self.assertEqual(len(db_kosong.get_riwayat_mutasi()), 0)
 
-        # Pemanggilan ulang tidak menggandakan data awal
-        self.db.init_db(seed_awal=True)
-        self.assertEqual(len(self.db.get_semua_barang()), 3)
-        self.assertEqual(len(self.db.get_riwayat_mutasi()), 3)
+        # Pemanggilan ulang init_db tidak menimbulkan error atau data dummy
+        db_kosong.init_db()
+        self.assertEqual(len(db_kosong.get_semua_barang()), 0)
+        self.assertEqual(len(db_kosong.get_riwayat_mutasi()), 0)
 
     def test_02_validasi_input(self):
         with self.assertRaises(ValidationError):
@@ -325,7 +368,8 @@ class TestFase2BackendSuite(unittest.TestCase):
     def test_12_hapus_semua_barang_tidak_memunculkan_dummy_lagi(self):
         db_baru_path = Path(self._tmp_dir.name) / "persist.db"
         db1 = DatabaseManager(db_baru_path)
-        db1.init_db(seed_awal=True)
+        db1.init_db()
+        seed_produk_uji(db1)
         svc1 = StokService(db1)
 
         awal = svc1.daftar_barang(ROLE_OWNER)
@@ -337,7 +381,7 @@ class TestFase2BackendSuite(unittest.TestCase):
 
         # Buka ulang DB yang sama: data dummy tidak boleh muncul lagi
         db2 = DatabaseManager(db_baru_path)
-        db2.init_db(seed_awal=True)
+        db2.init_db()
         svc2 = StokService(db2)
         self.assertEqual(len(svc2.daftar_barang(ROLE_OWNER)), 0)
 
