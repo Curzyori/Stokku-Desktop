@@ -3,14 +3,31 @@ Sistem Tema Dual-Theme (Light & Dark Mode) Terverifikasi WCAG AA (Sesuai DESIGN.
 PIC: YUKEN VELINO (15260767) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
+# =====================================================================
+# GAMBARAN BESAR FILE INI
+# Mengatur WARNA dan GAYA tampilan aplikasi. Ada 2 tema: terang (light) dan
+# gelap (dark). Kode warna ditulis dalam format HEX, misal #14532D = hijau tua.
+# Kombinasi warnanya sudah dicek kontrasnya (standar WCAG AA) supaya teks
+# tetap mudah dibaca.
+# =====================================================================
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
 
 from app.utils.paths import get_asset_path
 
+# [UI] Lokasi file gambar logo kecil di pojok aplikasi
 LOGO_ICON_PATH = get_asset_path("docs", "assets", "logo_stokku_icon.png")
 
+# [UI][TEMA] Kamus palet warna. Arti beberapa kunci:
+#   canvas/surface   = warna latar belakang halaman / kartu
+#   ink / ink_muted  = warna teks utama / teks redup
+#   brand            = warna utama (hijau Stokku)
+#   accent           = warna penegas (oranye) untuk tombol penting
+#   kritis_fg/bg     = warna baris barang berstatus KRITIS (merah)
+#   aman_fg/bg       = warna status AMAN / transaksi MASUK (hijau)
+#   keluar_fg/bg     = warna transaksi KELUAR (kuning/oranye)
+#   badge_owner/karyawan_bg = warna label peran di pojok atas
 THEMES = {
     "light": {
         "nama": "light",
@@ -44,6 +61,7 @@ THEMES = {
         "badge_owner_bg": "#14532D",
         "badge_karyawan_bg": "#C2410C",
     },
+    # Tema GELAP: kunci sama, nilai warnanya versi gelap
     "dark": {
         "nama": "dark",
         "canvas": "#0F1419",
@@ -79,6 +97,7 @@ THEMES = {
 }
 
 
+# [UI] Muat gambar logo; kalau file tidak ada/rusak, kembalikan None (tidak crash)
 def muat_ikon_logo() -> tk.PhotoImage | None:
     """Memuat ikon logo Stokku 36x36 jika berkas PNG tersedia."""
     if not LOGO_ICON_PATH.is_file():
@@ -89,10 +108,13 @@ def muat_ikon_logo() -> tk.PhotoImage | None:
         return None
 
 
+# [UI][TEMA] Terapkan warna tema ke semua komponen (tabel, kolom isian, tombol, dll)
+# Dipanggil saat aplikasi dibuka dan saat user menekan tombol ganti tema.
 def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
     """Menerapkan palet tema ke seluruh widget ttk di jendela aktif."""
     tema = THEMES.get(nama_tema, THEMES["light"])
     style = ttk.Style(root)
+    # 'clam' = gaya dasar Tkinter yang paling mudah diwarnai ulang
     if "clam" in style.theme_names():
         style.theme_use("clam")
 
@@ -102,6 +124,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
     style.configure("TFrame", background=tema["surface"])
     style.configure("Canvas.TFrame", background=tema["canvas"])
 
+    # Gaya tabel (Treeview): tinggi baris 28 piksel, warna saat baris dipilih
     style.configure(
         "Treeview",
         background=tema["surface"],
@@ -116,6 +139,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
         background=[("selected", tema["select_bg"])],
         foreground=[("selected", tema["select_fg"])],
     )
+    # Gaya judul kolom tabel (header hijau, teks putih)
     style.configure(
         "Treeview.Heading",
         background=tema["heading_bg"],
@@ -129,6 +153,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
         background=[("active", tema["brand_hover"])],
     )
 
+    # Gaya kolom isian teks (Entry)
     style.configure(
         "TEntry",
         fieldbackground=tema["surface"],
@@ -138,6 +163,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
         padding=4,
     )
 
+    # Gaya pilihan dropdown (Combobox)
     style.configure(
         "TCombobox",
         fieldbackground=tema["surface"],
@@ -157,6 +183,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
     root.option_add("*TCombobox*Listbox.selectBackground", tema["select_bg"])
     root.option_add("*TCombobox*Listbox.selectForeground", tema["select_fg"])
 
+    # Gaya tombol biasa
     style.configure(
         "TButton",
         background=tema["btn_bg"],
@@ -172,6 +199,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
         foreground=[("disabled", tema["ink_muted"])],
     )
 
+    # Tombol utama (hijau), misal 'Simpan'
     style.configure(
         "Primary.TButton",
         background=tema["brand"],
@@ -186,6 +214,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
         foreground=[("disabled", tema["ink_muted"])],
     )
 
+    # Tombol penegas (oranye), misal 'Barang Keluar'
     style.configure(
         "Accent.TButton",
         background=tema["accent"],
@@ -200,6 +229,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
         foreground=[("disabled", tema["ink_muted"])],
     )
 
+    # Gaya tombol pilihan bulat (Radiobutton)
     style.configure(
         "TRadiobutton",
         background=tema["canvas"],
@@ -212,6 +242,7 @@ def terapkan_ttk_style(root: tk.Misc, nama_tema: str = "light") -> dict:
         foreground=[("active", tema["ink"])],
     )
 
+    # Gaya batang gulir (Scrollbar)
     style.configure(
         "TScrollbar",
         background=tema["surface_alt"],

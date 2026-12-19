@@ -1,3 +1,13 @@
+# =====================================================================
+# GAMBARAN BESAR FILE INI (FASE 1 / UTS - TAMPILAN TERMINAL)
+# Mencetak banner, ringkasan, tabel barang, dan tabel riwayat ke layar terminal
+# memakai print() dan format string (f-string) supaya kolomnya rapi sejajar.
+# Kode lebar kolom: {x:<10} = rata kiri 10 karakter, {x:>10} = rata kanan,
+# {x:^10} = rata tengah.
+# =====================================================================
+#
+# [KEUANGAN][P03-Format] Format Rupiah: 1500000 -> 'Rp 1.500.000'
+# Pakai pemisah koma bawaan Python (1,500,000) lalu koma diganti titik.
 def format_rupiah(nominal: int) -> str:
     nominal_int = int(nominal)
     tanda = "-" if nominal_int < 0 else ""
@@ -6,10 +16,12 @@ def format_rupiah(nominal: int) -> str:
     return f"{tanda}Rp {formatted}"
 
 
+# [STATUS][P04-Percabangan] Label status: [KRITIS] kalau stok <= minimum, selain itu [AMAN]
 def status_stok(stok: int, min_stok: int) -> str:
     return "[KRITIS]" if int(stok) <= int(min_stok) else "[AMAN]"
 
 
+# [UI-CLI] Cetak banner judul aplikasi. '=' * 96 = garis 96 karakter
 def tampilkan_banner() -> None:
     garis = "=" * 96
     print(garis)
@@ -19,6 +31,8 @@ def tampilkan_banner() -> None:
     print(garis)
 
 
+# [UI-CLI][KEUANGAN] Cetak kotak RINGKASAN GUDANG:
+# Total SKU, Total Unit, Total Estimasi (nilai modal dalam Rupiah), dan jumlah KRITIS.
 def tampilkan_ringkasan(total_sku: int, total_unit: int, total_aset: int, total_kritis: int) -> None:
     garis = "+" + "-" * 94 + "+"
     status_label = f"{total_kritis} Produk [KRITIS]" if total_kritis > 0 else "0 Produk [AMAN]"
@@ -30,6 +44,7 @@ def tampilkan_ringkasan(total_sku: int, total_unit: int, total_aset: int, total_
     col2_b = f"Status Perhatian  : {status_label}"
 
     print(garis)
+    # {judul:^94} = judul ditaruh di tengah selebar 94 karakter
     print(f"|{judul:^94}|")
     print(garis)
     print(f"|  {col1_a:<43}  {col2_a:<45}  |")
@@ -37,6 +52,9 @@ def tampilkan_ringkasan(total_sku: int, total_unit: int, total_aset: int, total_
     print(garis)
 
 
+# [UI-CLI][P05-Perulangan] Cetak TABEL BARANG
+# Teks yang terlalu panjang dipotong ([:30] = ambil 30 karakter pertama)
+# supaya garis tabel tidak berantakan.
 def tampilkan_tabel_barang(daftar_barang: list) -> None:
     if not daftar_barang:
         print("\n[INFO] Belum ada data barang di inventaris gudang.\n")
@@ -49,6 +67,7 @@ def tampilkan_tabel_barang(daftar_barang: list) -> None:
     print(header)
     print(garis)
 
+    # Bisa menerima kunci 'kode_barang' (Fase 2) maupun 'kode' (Fase 1)
     for item in daftar_barang:
         kode = str(item.get("kode_barang") or item.get("kode") or "")[:8]
         nama = str(item.get("nama_barang") or item.get("nama") or "")[:30]
@@ -74,6 +93,8 @@ def tampilkan_tabel_barang(daftar_barang: list) -> None:
     print(garis + "\n")
 
 
+# [UI-CLI][MUTASI][P05-Perulangan] Cetak TABEL RIWAYAT MUTASI
+# Menerima riwayat berbentuk dict (Fase 2) ATAU tuple (Fase 1).
 def tampilkan_tabel_riwayat(daftar_mutasi: list) -> None:
     if not daftar_mutasi:
         print("\n[INFO] Belum ada riwayat transaksi mutasi.\n")
@@ -86,6 +107,7 @@ def tampilkan_tabel_riwayat(daftar_mutasi: list) -> None:
     print(header)
     print(garis)
 
+    # enumerate(..., start=1) memberi nomor urut mulai dari 1
     for index, mutasi in enumerate(daftar_mutasi, start=1):
         if isinstance(mutasi, dict):
             tanggal = str(mutasi.get("tanggal", ""))[:19]
@@ -96,6 +118,7 @@ def tampilkan_tabel_riwayat(daftar_mutasi: list) -> None:
             stok_awal = int(mutasi.get("stok_sebelum", 0))
             stok_akhir = int(mutasi.get("stok_sesudah", 0))
             keterangan = str(mutasi.get("keterangan", ""))[:22]
+        # [P06-Tuple] Ambil isi tuple berdasarkan posisi: 0=tanggal, 1=kode, ..., 7=keterangan
         elif isinstance(mutasi, (list, tuple)) and len(mutasi) >= 8:
             tanggal = str(mutasi[0])[:19]
             kode = str(mutasi[1])[:8]
@@ -108,6 +131,7 @@ def tampilkan_tabel_riwayat(daftar_mutasi: list) -> None:
         else:
             continue
 
+        # Jumlah diberi tanda + untuk MASUK dan - untuk KELUAR
         qty_str = f"+{jumlah}" if jenis.upper() == "MASUK" else f"-{jumlah}"
 
         print(
@@ -124,6 +148,7 @@ def tampilkan_tabel_riwayat(daftar_mutasi: list) -> None:
     print(garis + "\n")
 
 
+# [UI-CLI] Cetak pesan berhasil / pesan error dengan awalan yang jelas
 def tampilkan_pesan_sukses(pesan: str) -> None:
     print(f"[SUKSES] {pesan}")
 
@@ -132,10 +157,12 @@ def tampilkan_pesan_error(pesan: str) -> None:
     print(f"[ERROR] {pesan}")
 
 
+# Nama alias (nama lain) agar kode lama yang memakai nama ini tetap jalan
 cetak_tabel_barang = tampilkan_tabel_barang
 cetak_log_mutasi = tampilkan_tabel_riwayat
 
 
+# Demo tampilan: hanya jalan kalau file ini dieksekusi langsung (python display_cli.py)
 if __name__ == "__main__":
     tampilkan_banner()
     tampilkan_ringkasan(total_sku=3, total_unit=35, total_aset=2450000, total_kritis=1)

@@ -3,6 +3,13 @@ Dialog Login Peran (Owner / Karyawan) & Ubah PIN Dual-Theme (Sesuai DESIGN.md)
 PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
+# =====================================================================
+# GAMBARAN BESAR FILE INI
+# Berisi 2 jendela kecil (dialog):
+#   1) LoginDialog   : layar masuk - pilih peran Owner/Karyawan + ketik PIN
+#   2) UbahPinDialog : layar ganti PIN (khusus Owner)
+# Tampilan saja; pengecekan PIN yang sebenarnya ada di auth_service.py.
+# =====================================================================
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -10,18 +17,23 @@ from app.services.auth_service import ROLE_KARYAWAN, ROLE_OWNER, AuthService
 from app.ui.theme import THEMES, muat_ikon_logo
 
 
+# [UI] Letakkan jendela tepat di tengah layar monitor
 def pusatkan_jendela(win: tk.Misc, lebar: int, tinggi: int) -> None:
     """Menempatkan jendela di tengah layar."""
     win.update_idletasks()
+    # Rumus posisi tengah: (lebar layar - lebar jendela) / 2
     x = max(0, (win.winfo_screenwidth() - lebar) // 2)
     y = max(0, (win.winfo_screenheight() - tinggi) // 2)
     win.geometry(f"{lebar}x{tinggi}+{x}+{y}")
 
 
+# [UI][VALIDASI] Penjaga kolom PIN saat mengetik:
+# hanya angka dan maksimal 6 digit. Huruf yang diketik langsung ditolak.
 def _hanya_pin_angka(nilai_baru: str) -> bool:
     return len(nilai_baru) <= 6 and (nilai_baru == "" or nilai_baru.isdigit())
 
 
+# [UI][LOGIN/ROLE] Jendela LOGIN
 class LoginDialog(tk.Toplevel):
     """Dialog pemilihan peran dan verifikasi PIN sebelum masuk ke aplikasi."""
 
@@ -35,6 +47,7 @@ class LoginDialog(tk.Toplevel):
         super().__init__(parent)
         self.auth_service = auth_service
         self.tema = THEMES.get(tema, THEMES["light"])
+        # hasil_role = peran yang berhasil login (None kalau batal/ditutup)
         self.hasil_role: str | None = None
         self._ikon_logo = muat_ikon_logo()
 
@@ -42,6 +55,7 @@ class LoginDialog(tk.Toplevel):
         self.resizable(False, False)
         self.configure(bg=self.tema["canvas"])
 
+        # Variabel penampung isian: peran terpilih, PIN yang diketik, pesan error
         self.var_role = tk.StringVar(value=role_awal)
         self.var_pin = tk.StringVar()
         self.var_error = tk.StringVar()
@@ -51,23 +65,27 @@ class LoginDialog(tk.Toplevel):
         tinggi_login = max(370, self.winfo_reqheight() + 16)
         pusatkan_jendela(self, 400, tinggi_login)
 
+        # Atur jendela login agar selalu di depan dan fokus
         if parent.winfo_viewable():
             self.transient(parent)
 
         self.deiconify()
         self.lift()
         self.update_idletasks()
+        # grab_set = jendela lain tidak bisa diklik sebelum login selesai
         try:
             self.grab_set()
         except tk.TclError:
             pass
 
+        # Tombol X = batal, Enter = masuk, Esc = batal
         self.protocol("WM_DELETE_WINDOW", self._batal)
         self.bind("<Return>", lambda _e: self._proses_login())
         self.bind("<Escape>", lambda _e: self._batal())
         self.focus_force()
         self.entry_pin.focus_set()
 
+    # [UI] Susun tampilan login: header hijau + logo, pilihan peran, kolom PIN, tombol
     def _bangun_ui(self) -> None:
         t = self.tema
         header = tk.Frame(self, bg=t["brand"], padx=20, pady=14)
@@ -108,6 +126,7 @@ class LoginDialog(tk.Toplevel):
 
         frame_role = tk.Frame(body, bg=t["canvas"], pady=6)
         frame_role.pack(fill="x")
+        # Pilihan peran (radio button): Owner atau Karyawan
         ttk.Radiobutton(
             frame_role,
             text="Owner (Akses Penuh)",
@@ -129,6 +148,7 @@ class LoginDialog(tk.Toplevel):
             fg=t["ink"],
         ).pack(anchor="w", pady=(8, 4))
 
+        # Pasang penjaga input PIN (hanya angka, maks 6 digit)
         vcmd_pin = (self.register(_hanya_pin_angka), "%P")
         ivcmd_pin = (
             self.register(
@@ -137,6 +157,7 @@ class LoginDialog(tk.Toplevel):
                 )
             ),
         )
+        # Kolom PIN; show='•' supaya angka yang diketik disamarkan
         self.entry_pin = ttk.Entry(
             body,
             textvariable=self.var_pin,
@@ -148,6 +169,7 @@ class LoginDialog(tk.Toplevel):
         )
         self.entry_pin.pack(fill="x", ipady=4)
 
+        # Label merah untuk menampilkan pesan error login
         tk.Label(
             body,
             textvariable=self.var_error,
@@ -168,6 +190,9 @@ class LoginDialog(tk.Toplevel):
             aksi, text="Masuk", style="Primary.TButton", command=self._proses_login
         ).pack(side="right")
 
+    # [UI][LOGIN/ROLE] Saat tombol 'Masuk' ditekan:
+    # kirim peran + PIN ke AuthService. Gagal -> tampilkan pesan & kosongkan PIN.
+    # Berhasil -> simpan peran ke hasil_role lalu tutup jendela login.
     def _proses_login(self) -> None:
         role = self.var_role.get()
         pin = self.var_pin.get()
@@ -180,11 +205,13 @@ class LoginDialog(tk.Toplevel):
         self.hasil_role = role
         self.destroy()
 
+    # [UI] Batal login: hasil_role dikosongkan (saat login pertama aplikasi ditutup; saat Ganti Akun, sesi lama tetap jalan)
     def _batal(self) -> None:
         self.hasil_role = None
         self.destroy()
 
 
+# [UI][LOGIN/ROLE] Jendela UBAH PIN (khusus Owner)
 class UbahPinDialog(tk.Toplevel):
     """Dialog pembaruan PIN untuk Owner dan Karyawan (khusus Owner)."""
 
@@ -206,11 +233,13 @@ class UbahPinDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
 
+        # var_target = peran yang PIN-nya mau diubah (default Karyawan)
         self.var_target = tk.StringVar(value=ROLE_KARYAWAN)
         self.var_pin_owner = tk.StringVar()
         self.var_pin_baru = tk.StringVar()
         self.var_konfirmasi = tk.StringVar()
         self.var_error = tk.StringVar(value="")
+        # Setiap kali isian diketik ulang, pesan error lama dihapus
         for var in (self.var_pin_owner, self.var_pin_baru, self.var_konfirmasi):
             var.trace_add("write", lambda *_args: self.var_error.set(""))
 
@@ -221,6 +250,7 @@ class UbahPinDialog(tk.Toplevel):
         self.bind("<Return>", lambda _e: self._simpan())
         self.bind("<Escape>", lambda _e: self.destroy())
 
+    # [UI] Susun tampilan: pilih target peran, 3 kolom PIN, tombol Simpan/Batal
     def _bangun_ui(self) -> None:
         t = self.tema
         body = tk.Frame(self, bg=t["canvas"], padx=22, pady=18)
@@ -252,6 +282,7 @@ class UbahPinDialog(tk.Toplevel):
             ),
         )
         entries_pin: list[ttk.Entry] = []
+        # [P05-Perulangan] Buat 3 kolom PIN sekaligus pakai perulangan
         for label_teks, var in (
             ("PIN Owner Saat Ini:", self.var_pin_owner),
             ("PIN Baru (4-6 digit angka):", self.var_pin_baru),
@@ -297,6 +328,9 @@ class UbahPinDialog(tk.Toplevel):
             aksi, text="Simpan PIN", style="Primary.TButton", command=self._simpan
         ).pack(side="right")
 
+    # [UI][LOGIN/ROLE] Saat 'Simpan PIN' ditekan:
+    # 1) PIN baru & konfirmasi harus sama
+    # 2) kirim ke AuthService.ubah_pin (cek PIN Owner lama, simpan PIN baru)
     def _simpan(self) -> None:
         if self.var_pin_baru.get() != self.var_konfirmasi.get():
             self.var_error.set("Konfirmasi PIN baru harus sama dengan PIN baru.")

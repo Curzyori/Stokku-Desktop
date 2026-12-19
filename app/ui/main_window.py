@@ -3,6 +3,21 @@ Jendela Utama Aplikasi Desktop Dual-Theme Stokku Desktop (Sesuai DESIGN.md)
 PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
+# =====================================================================
+# GAMBARAN BESAR FILE INI (JENDELA UTAMA APLIKASI)
+# Tata letak layar:
+#   +-----------+------------------------------------------+
+#   | SIDEBAR   | Judul halaman                            |
+#   | - Stok    | [Kartu: SKU | Unit | Kritis | Nilai Modal]|
+#   | - Riwayat | +--------------------------------------+ |
+#   | - Laporan | |  Isi halaman (tabel/laporan)         | |
+#   | [Tema]    | +--------------------------------------+ |
+#   | [PIN] ... |                                          |
+#   +-----------+------------------------------------------+
+# Ada 3 halaman: Stok Barang, Riwayat Mutasi, Laporan & Backup (khusus Owner).
+# File ini hanya mengatur TAMPILAN & TOMBOL. Saat tombol ditekan, pekerjaannya
+# diteruskan ke StokService / PandasReporter / AuthService.
+# =====================================================================
 from pathlib import Path
 import signal
 import tkinter as tk
@@ -24,9 +39,14 @@ from app.ui.theme import THEMES, muat_ikon_logo, terapkan_ttk_style
 from app.utils.logger import DEFAULT_LOG_PATH, get_logger
 
 
+# [UI] Kelas aplikasi utama
 class StokkuApp:
     """Aplikasi utama GUI Tkinter dengan sidebar navigasi dan tema Terang/Gelap."""
 
+    # [UI] Persiapan awal aplikasi (dijalankan sekali saat program dibuka):
+    # 1) siapkan log, database, layanan login, layanan stok, layanan laporan
+    # 2) siapkan variabel status (peran, tema, halaman aktif, filter)
+    # 3) buat jendela & semua komponen tampilan
     def __init__(
         self,
         db_path: str | Path = DEFAULT_DB_PATH,
@@ -35,19 +55,23 @@ class StokkuApp:
         tema_awal: str = "light",
     ) -> None:
         self.logger = get_logger(log_path=log_path)
+        # init_db = buat tabel database kalau belum ada
         self.db = DatabaseManager(db_path)
         self.db.init_db()
         self.auth = AuthService(self.db)
         self.stok_service = StokService(self.db, self.auth)
         self.reporter = PandasReporter(self.stok_service)
 
+        # Status aplikasi saat ini (peran yang login, tema, halaman, filter yang aktif)
         self.role_aktif: str = role_awal or ROLE_OWNER
         self.tema_aktif: str = tema_awal if tema_awal in THEMES else "light"
         self.halaman_aktif: str = "stok"
         self.hanya_kritis_aktif: bool = False
         self.filter_riwayat_aktif: str = "SEMUA"
 
+        # Buat jendela utama Tkinter, ukuran minimal 1040x640
         self.root = tk.Tk()
+        # Kalau ada error di tampilan, tangani lewat _tangani_error_tk (dicatat ke log + pop-up)
         self.root.report_callback_exception = self._tangani_error_tk
         self.root.title("Stokku Desktop - Sistem Manajemen Stok Gudang UMKM")
         self.root.minsize(1040, 640)
@@ -57,15 +81,18 @@ class StokkuApp:
         if self._ikon_logo is not None:
             self.root.iconphoto(True, self._ikon_logo)
 
+        # [UI] Kolom pencarian: setiap kali diketik, tabel stok langsung disaring ulang
         self.var_cari = tk.StringVar()
         self.var_cari.trace_add("write", lambda *_args: self.muat_tabel_stok())
 
+        # StringVar = variabel teks yang otomatis memperbarui label di layar ketika nilainya diubah
         self.var_judul_halaman = tk.StringVar(value="Daftar Stok Barang")
         self.var_subjudul_halaman = tk.StringVar(
             value="Pantau sisa stok fisik, status kritis, dan catat mutasi harian"
         )
         self.var_badge_role = tk.StringVar()
         self.var_teks_tema = tk.StringVar(value="Mode Gelap")
+        # Nilai 4 kartu ringkasan di bagian atas
         self.var_total_sku = tk.StringVar(value="0")
         self.var_total_unit = tk.StringVar(value="0")
         self.var_total_kritis = tk.StringVar(value="0")
@@ -86,6 +113,7 @@ class StokkuApp:
         if role_awal is not None:
             self.terapkan_peran(role_awal)
 
+    # [UI] Kerangka utama: sidebar di kiri, area konten di kanan
     def _bangun_kerangka(self) -> None:
         self.wadah_utama = tk.Frame(self.root)
         self.wadah_utama.pack(fill="both", expand=True)
@@ -105,6 +133,8 @@ class StokkuApp:
         self._bangun_kartu_ringkasan()
         self._bangun_halaman()
 
+    # [UI][MENU] Bangun SIDEBAR: logo + nama gudang, 3 tombol menu,
+    # lalu di bawah: label peran, tombol Tema, Profil Gudang, Ubah PIN, Ganti Akun
     def _bangun_sidebar(self) -> None:
         self.brand_box = tk.Frame(self.sidebar, padx=16, pady=18)
         self.brand_box.pack(fill="x")
@@ -136,6 +166,7 @@ class StokkuApp:
         )
         self.lbl_nav_judul.pack(anchor="w", padx=6, pady=(0, 6))
 
+        # [P05-Perulangan] Buat 3 tombol menu sekaligus
         for key, label in (
             ("stok", "Stok Barang"),
             ("riwayat", "Riwayat Mutasi"),
@@ -159,6 +190,7 @@ class StokkuApp:
         self.sidebar_footer = tk.Frame(self.sidebar, padx=14, pady=16)
         self.sidebar_footer.pack(side="bottom", fill="x")
 
+        # Label peran (badge): 'PERAN: OWNER' / 'PERAN: KARYAWAN'
         self.lbl_badge_role = tk.Label(
             self.sidebar_footer,
             textvariable=self.var_badge_role,
@@ -191,6 +223,7 @@ class StokkuApp:
         )
         self.btn_ganti_akun.pack(fill="x")
 
+    # [UI] Judul & subjudul halaman di bagian atas konten
     def _bangun_header_konten(self) -> None:
         self.header_konten = tk.Frame(self.konten, padx=24, pady=14)
         self.header_konten.pack(fill="x")
@@ -209,6 +242,9 @@ class StokkuApp:
         )
         self.lbl_subjudul_halaman.pack(anchor="w", pady=(2, 0))
 
+    # [UI][KEUANGAN] 4 KARTU RINGKASAN di atas tabel:
+    # Total Jenis Barang (SKU), Total Unit Fisik, Perlu Restock (Kritis),
+    # Estimasi Nilai Modal (= SUM stok x harga beli; Karyawan melihat 'Terkunci')
     def _bangun_kartu_ringkasan(self) -> None:
         self.wadah_kartu = tk.Frame(self.konten, padx=24, pady=4)
         self.wadah_kartu.pack(fill="x")
@@ -238,6 +274,7 @@ class StokkuApp:
                 self.lbl_modal = lbl_nilai
             self.wadah_kartu.grid_columnconfigure(idx, weight=1)
 
+    # [UI] Siapkan 3 halaman (stok, riwayat, laporan); yang tampil hanya satu
     def _bangun_halaman(self) -> None:
         self.wadah_halaman = tk.Frame(self.konten, padx=24, pady=12)
         self.wadah_halaman.pack(fill="both", expand=True)
@@ -257,6 +294,11 @@ class StokkuApp:
         self._bangun_halaman_laporan()
         self.pilih_halaman("stok")
 
+    # [UI][BARANG] Bangun HALAMAN STOK:
+    # baris 1: kolom cari + filter 'Semua' / 'Stok Kritis Saja'
+    # baris 2: tombol Barang Masuk, Barang Keluar, Mutasi Sekaligus
+    #          + (khusus Owner, di kanan) Impor CSV, Tambah Produk, Ubah, Hapus
+    # lalu tabel stok + baris status di bawahnya
     def _bangun_halaman_stok(self) -> None:
         baris_atas = tk.Frame(self.halaman_stok)
         baris_atas.pack(fill="x", pady=(0, 8))
@@ -305,6 +347,7 @@ class StokkuApp:
             command=self._buka_mutasi_massal,
         ).pack(side="left")
 
+        # Tombol khusus Owner dikumpulkan dalam satu frame supaya mudah disembunyikan untuk Karyawan
         self.frame_aksi_owner = tk.Frame(baris_aksi)
         self.frame_aksi_owner.pack(side="right")
         ttk.Button(
@@ -328,6 +371,7 @@ class StokkuApp:
         )
         self.lbl_status_stok.pack(anchor="w", pady=(8, 0))
 
+    # [UI][MUTASI] Bangun HALAMAN RIWAYAT: tombol filter Semua/Masuk/Keluar + tabel riwayat
     def _bangun_halaman_riwayat(self) -> None:
         bar_filter = tk.Frame(self.halaman_riwayat)
         bar_filter.pack(fill="x", pady=(0, 8))
@@ -357,6 +401,9 @@ class StokkuApp:
         )
         self.lbl_status_riwayat.pack(anchor="w", pady=(8, 0))
 
+    # [UI][LAPORAN] Bangun HALAMAN LAPORAN & BACKUP (khusus Owner):
+    # tombol Segarkan, Ekspor Stok, Ekspor Mutasi, Template CSV, Backup DB, Restore DB,
+    # panel statistik ringkas, dan tabel rekap per kategori
     def _bangun_halaman_laporan(self) -> None:
         aksi = tk.Frame(self.halaman_laporan)
         aksi.pack(fill="x", pady=(0, 10))
@@ -411,6 +458,7 @@ class StokkuApp:
         )
         self.lbl_judul_rekap.pack(anchor="w", pady=(0, 6))
 
+        # Kolom tabel rekap kategori (hasil groupby pandas)
         kolom_rekap = (
             ("kategori", "Kategori", 130, "w"),
             ("sku", "Jumlah SKU", 85, "center"),
@@ -431,18 +479,22 @@ class StokkuApp:
             self.tree_rekap.column(key, width=lebar, anchor=anchor)
         self.tree_rekap.pack(fill="both", expand=True)
 
+    # [UI][MENU][LOGIN/ROLE] Pindah halaman saat menu sidebar diklik
+    # Karyawan yang mencoba buka Laporan otomatis diarahkan ke halaman Stok.
     def pilih_halaman(self, nama: str) -> None:
         """Menampilkan halaman yang dipilih dari sidebar."""
         if nama == "laporan" and self.role_aktif != ROLE_OWNER:
             nama = "stok"
 
         self.halaman_aktif = nama
+        # Tampilkan halaman terpilih, sembunyikan yang lain
         for key, frame in self._frame_halaman.items():
             if key == nama:
                 frame.pack(fill="both", expand=True)
             else:
                 frame.pack_forget()
 
+        # Judul & subjudul untuk setiap halaman
         info = {
             "stok": (
                 "Daftar Stok Barang",
@@ -462,6 +514,7 @@ class StokkuApp:
         self.var_subjudul_halaman.set(subjudul)
         self._perbarui_gaya_nav()
 
+    # [UI][MENU] Tombol menu yang aktif diberi warna sorot & huruf tebal
     def _perbarui_gaya_nav(self) -> None:
         t = THEMES[self.tema_aktif]
         for key, btn in self.tombol_nav.items():
@@ -482,11 +535,14 @@ class StokkuApp:
                     font=("Noto Sans", 10),
                 )
 
+    # [UI][TEMA] Tombol 'Mode Gelap/Terang': tukar tema
     def toggle_tema(self) -> None:
         """Mengganti tema antara mode Terang dan mode Gelap."""
         target = "dark" if self.tema_aktif == "light" else "light"
         self.terapkan_tema(target)
 
+    # [UI][TEMA] Terapkan warna tema ke SEMUA bagian jendela.
+    # Widget tk biasa (Frame/Label) harus diwarnai satu per satu, karena tidak ikut gaya ttk.
     def terapkan_tema(self, nama_tema: str) -> None:
         """Menerapkan warna Light atau Dark ke seluruh komponen antarmuka."""
         self.tema_aktif = nama_tema if nama_tema in THEMES else "light"
@@ -549,6 +605,7 @@ class StokkuApp:
         self._perbarui_warna_peran()
         self.muat_ringkasan()
 
+    # [UI][LOGIN/ROLE] Warna label peran: hijau = Owner, oranye = Karyawan
     def _perbarui_warna_peran(self) -> None:
         t = THEMES[self.tema_aktif]
         if self.role_aktif == ROLE_OWNER:
@@ -556,6 +613,10 @@ class StokkuApp:
         else:
             self.lbl_badge_role.configure(bg=t["badge_karyawan_bg"])
 
+    # [UI][LOGIN/ROLE] Atur tampilan sesuai PERAN yang login:
+    # OWNER    -> semua tombol tampil (Profil, Ubah PIN, Tambah/Ubah/Hapus, menu Laporan)
+    # KARYAWAN -> tombol-tombol khusus Owner disembunyikan (pack_forget)
+    # Lalu semua data dimuat ulang.
     def terapkan_peran(self, role: str) -> None:
         """Menyesuaikan hak akses antarmuka dan memuat ulang seluruh data."""
         self.role_aktif = role
@@ -563,6 +624,7 @@ class StokkuApp:
 
         if is_owner:
             self.var_badge_role.set("PERAN: OWNER (PENUH)")
+            # winfo_manager() kosong artinya tombol sedang tersembunyi, maka ditampilkan lagi
             if not self.btn_profil_gudang.winfo_manager():
                 self.btn_profil_gudang.pack(
                     fill="x", pady=(0, 6), before=self.btn_ganti_akun
@@ -586,12 +648,14 @@ class StokkuApp:
         self._perbarui_warna_peran()
         self.segarkan_semua()
 
+    # [UI][PROFIL] Tampilkan nama gudang di sidebar & judul jendela
     def _perbarui_identitas_gudang(self) -> None:
         profil = self.stok_service.get_profil_gudang()
         nama_gudang = profil["nama_gudang"]
         self.lbl_brand_sub.configure(text=nama_gudang)
         self.root.title(f"{nama_gudang} - Stokku Desktop")
 
+    # [UI] Muat ulang SEMUA data di layar (dipanggil setelah transaksi/edit berhasil)
     def segarkan_semua(self) -> None:
         """Memuat ulang kartu ringkasan, tabel stok, riwayat, dan laporan Pandas."""
         self._perbarui_identitas_gudang()
@@ -601,6 +665,9 @@ class StokkuApp:
         if self.role_aktif == ROLE_OWNER:
             self.muat_laporan_pandas()
 
+    # [UI][KEUANGAN] Isi 4 kartu ringkasan dari StokService.ringkasan()
+    # Angka kritis berwarna merah jika ada barang kritis, hijau jika tidak ada.
+    # Nilai modal: Karyawan melihat 'Terkunci (Owner)', Owner melihat nominal Rupiah.
     def muat_ringkasan(self) -> None:
         t = THEMES[self.tema_aktif]
         data = self.stok_service.ringkasan(role=self.role_aktif)
@@ -621,7 +688,10 @@ class StokkuApp:
                 fg=t["aman_fg"], font=("DejaVu Sans Mono", 14, "bold")
             )
 
+    # [UI][BARANG] Isi tabel stok sesuai kata kunci pencarian & filter kritis,
+    # lalu tampilkan pesan status (jumlah produk / pesan kalau kosong + daftar pintasan).
     def muat_tabel_stok(self) -> None:
+        # Tombol filter yang sedang aktif dibuat tidak bisa diklik (disabled)
         self.btn_filter_semua.state(
             ["!disabled"] if self.hanya_kritis_aktif else ["disabled"]
         )
@@ -641,6 +711,7 @@ class StokkuApp:
             if self.role_aktif == ROLE_OWNER
             else "Pintasan: Ctrl+I Masuk, Ctrl+O Keluar, Ctrl+M Sekaligus, Ctrl+F Cari"
         )
+        # [P04-Percabangan] Pesan berbeda untuk: filter kritis kosong, pencarian tidak ketemu, gudang kosong
         if not daftar:
             if self.hanya_kritis_aktif:
                 self.var_status_stok.set(
@@ -660,6 +731,7 @@ class StokkuApp:
                 f"Menampilkan {len(daftar)} produk ({mode_teks}).  |  {hint_pintasan}"
             )
 
+    # [UI][MUTASI] Isi tabel riwayat sesuai filter (Semua/Masuk/Keluar)
     def muat_tabel_riwayat(self) -> None:
         for jenis, btn in self.tombol_filter_riwayat.items():
             btn.state(["disabled"] if jenis == self.filter_riwayat_aktif else ["!disabled"])
@@ -677,6 +749,11 @@ class StokkuApp:
                 f"Filter aktif: {self.filter_riwayat_aktif} ({len(riwayat)} transaksi)."
             )
 
+    # [UI][LAPORAN][KEUANGAN] Isi halaman laporan (khusus Owner):
+    # Panel statistik: Modal, Proyeksi Omzet, Proyeksi Laba sisa stok;
+    #   HPP Keluar, Nilai Jual Keluar, Margin Keluar (dari barang yang sudah keluar);
+    #   barang dengan stok terbanyak & tersedikit.
+    # Tabel rekap: hasil groupby per kategori dari PandasReporter.
     def muat_laporan_pandas(self) -> None:
         if self.role_aktif != ROLE_OWNER:
             return
@@ -703,6 +780,7 @@ class StokkuApp:
 
         self.tree_rekap.delete(*self.tree_rekap.get_children())
         rekap = self.reporter.rekapitulasi_kategori(self.role_aktif)
+        # [P05-Perulangan] iterrows = ulangi setiap baris tabel rekap pandas
         for _, row in rekap.iterrows():
             self.tree_rekap.insert(
                 "",
@@ -718,14 +796,17 @@ class StokkuApp:
                 ),
             )
 
+    # [UI] Klik 'Semua' / 'Stok Kritis Saja'
     def _set_filter_kritis(self, hanya_kritis: bool) -> None:
         self.hanya_kritis_aktif = hanya_kritis
         self.muat_tabel_stok()
 
+    # [UI] Klik filter riwayat Semua / Masuk / Keluar
     def _set_filter_riwayat(self, jenis: str) -> None:
         self.filter_riwayat_aktif = jenis
         self.muat_tabel_riwayat()
 
+    # [UI][BARANG] Buka form TAMBAH barang
     def _buka_tambah(self) -> None:
         BarangFormDialog(
             self.root,
@@ -736,6 +817,7 @@ class StokkuApp:
             tema=self.tema_aktif,
         )
 
+    # [UI][BARANG] Buka form UBAH barang (harus pilih baris di tabel dulu)
     def _buka_ubah(self) -> None:
         item = self.tabel_stok.get_selected_item()
         if item is None:
@@ -755,6 +837,9 @@ class StokkuApp:
             tema=self.tema_aktif,
         )
 
+    # [UI][BARANG][KEUANGAN] HAPUS barang terpilih (khusus Owner)
+    # Kalau barang masih punya stok, konfirmasi menyebut nilai modal yang ikut hilang
+    # (nilai modal = sisa stok x harga beli). Riwayat mutasi tetap disimpan.
     def _hapus_terpilih(self) -> None:
         item = self.tabel_stok.get_selected_item()
         if item is None:
@@ -767,6 +852,7 @@ class StokkuApp:
 
         sisa_stok = int(item.get("stok", 0))
         if sisa_stok > 0:
+            # RUMUS: nilai modal barang ini = sisa stok x harga beli
             nilai_modal = sisa_stok * int(item.get("harga_beli") or 0)
             teks_konfirmasi = (
                 f"Produk '{item['nama_barang']}' ({item['kode_barang']}) masih memiliki "
@@ -796,6 +882,7 @@ class StokkuApp:
         messagebox.showinfo("Berhasil", pesan, parent=self.root)
         self.segarkan_semua()
 
+    # [UI][MUTASI] Buka form Barang Masuk / Keluar untuk barang yang dipilih di tabel
     def _buka_mutasi(self, jenis: str) -> None:
         item = self.tabel_stok.get_selected_item()
         if item is None:
@@ -815,6 +902,7 @@ class StokkuApp:
             tema=self.tema_aktif,
         )
 
+    # [UI][MUTASI] Buka form Mutasi Sekaligus (ditolak jika belum ada barang)
     def _buka_mutasi_massal(self) -> None:
         if not self.stok_service.daftar_barang(role=self.role_aktif):
             messagebox.showinfo(
@@ -831,6 +919,7 @@ class StokkuApp:
             tema=self.tema_aktif,
         )
 
+    # [UI][LAPORAN][CSV] Tombol 'Ekspor Stok (CSV)': pilih lokasi simpan, lalu ekspor
     def _ekspor_csv_barang(self) -> None:
         path = filedialog.asksaveasfilename(
             parent=self.root,
@@ -847,6 +936,9 @@ class StokkuApp:
         else:
             messagebox.showerror("Ekspor Gagal", pesan, parent=self.root)
 
+    # [UI][CSV] Tombol 'Impor CSV'
+    # CATATAN: method ini dan _unduh_template_csv DITULIS DUA KALI di file ini
+    # (lihat di bawah). Python memakai versi kedua; isinya identik.
     def _impor_csv_barang(self) -> None:
         path = filedialog.askopenfilename(
             parent=self.root,
@@ -862,6 +954,7 @@ class StokkuApp:
         else:
             messagebox.showerror("Impor CSV Gagal", pesan, parent=self.root)
 
+    # [UI][CSV] Tombol 'Template CSV' (versi pertama, tertimpa versi di bawah)
     def _unduh_template_csv(self) -> None:
         path = filedialog.asksaveasfilename(
             parent=self.root,
@@ -878,6 +971,7 @@ class StokkuApp:
         else:
             messagebox.showerror("Gagal Menyimpan Template", pesan, parent=self.root)
 
+    # [UI][LAPORAN][CSV] Tombol 'Ekspor Mutasi (CSV)', mengikuti filter riwayat yang aktif
     def _ekspor_csv_mutasi(self) -> None:
         path = filedialog.asksaveasfilename(
             parent=self.root,
@@ -896,6 +990,7 @@ class StokkuApp:
         else:
             messagebox.showerror("Ekspor Gagal", pesan, parent=self.root)
 
+    # [UI][CSV] Tombol 'Impor CSV' (versi AKTIF): pilih file, impor, lalu refresh layar
     def _impor_csv_barang(self) -> None:
         path = filedialog.askopenfilename(
             parent=self.root,
@@ -911,6 +1006,7 @@ class StokkuApp:
         else:
             messagebox.showerror("Impor CSV Gagal", pesan, parent=self.root)
 
+    # [UI][CSV] Tombol 'Template CSV' (versi AKTIF): simpan file contoh CSV
     def _unduh_template_csv(self) -> None:
         path = filedialog.asksaveasfilename(
             parent=self.root,
@@ -927,6 +1023,7 @@ class StokkuApp:
         else:
             messagebox.showerror("Gagal Menyimpan Template", pesan, parent=self.root)
 
+    # [UI][BACKUP] Tombol 'Backup DB': pilih lokasi simpan file cadangan .db
     def _backup_database(self) -> None:
         path = filedialog.asksaveasfilename(
             parent=self.root,
@@ -944,6 +1041,8 @@ class StokkuApp:
         else:
             messagebox.showerror("Backup Gagal", pesan, parent=self.root)
 
+    # [UI][BACKUP] Tombol 'Restore DB': pilih file cadangan, konfirmasi
+    # (data sekarang akan DITIMPA), lalu pulihkan & refresh layar.
     def _restore_database(self) -> None:
         path = filedialog.askopenfilename(
             parent=self.root,
@@ -968,6 +1067,8 @@ class StokkuApp:
         else:
             messagebox.showerror("Restore Gagal", pesan, parent=self.root)
 
+    # [LOG][P10-Eksepsi] Penangkap error di tampilan: catat ke file log
+    # dan tampilkan pop-up supaya aplikasi tidak tertutup tiba-tiba.
     def _tangani_error_tk(self, exc_type, exc_value, exc_tb) -> None:
         self.logger.error(
             "Kesalahan antarmuka Tkinter", exc_info=(exc_type, exc_value, exc_tb)
@@ -978,6 +1079,12 @@ class StokkuApp:
             parent=self.root,
         )
 
+    # [UI] PINTASAN KEYBOARD:
+    #   Ctrl+N = Tambah barang (Owner)     Ctrl+E = Ubah barang (Owner)
+    #   Ctrl+I = Barang Masuk              Ctrl+O = Barang Keluar
+    #   Ctrl+M = Mutasi Sekaligus          Ctrl+F = Fokus ke kolom cari
+    #   Delete = Hapus barang terpilih (Owner, di halaman stok)
+    # Huruf kecil & besar didaftarkan dua-duanya supaya tetap jalan saat CapsLock nyala.
     def _pasang_pintasan_keyboard(self) -> None:
         def _fokus_cari(_event=None) -> str:
             self.pilih_halaman("stok")
@@ -985,10 +1092,12 @@ class StokkuApp:
             self.entry_cari.select_range(0, tk.END)
             return "break"
 
+        # Pembungkus: aksi hanya dijalankan kalau yang login Owner
         def _hanya_owner(aksi) -> None:
             if self.role_aktif == ROLE_OWNER:
                 aksi()
 
+        # Delete diabaikan kalau user sedang mengetik di kolom isian (supaya tidak menghapus barang)
         def _hapus_dari_pintasan(_event=None) -> None:
             fokus = self.root.focus_get()
             if isinstance(fokus, (tk.Entry, ttk.Entry, ttk.Combobox)):
@@ -1013,6 +1122,7 @@ class StokkuApp:
         ):
             self.root.bind(seq, cb)
 
+    # [UI][PROFIL] Buka form Profil Gudang
     def _buka_profil_gudang(self) -> None:
         ProfilGudangDialog(
             self.root,
@@ -1022,9 +1132,11 @@ class StokkuApp:
             on_sukses=self.segarkan_semua,
         )
 
+    # [UI][LOGIN/ROLE] Buka form Ubah PIN
     def _buka_ubah_pin(self) -> None:
         UbahPinDialog(self.root, self.auth, self.role_aktif, tema=self.tema_aktif)
 
+    # [UI][LOGIN/ROLE] Tombol 'Ganti Akun': munculkan login lagi, lalu terapkan peran baru
     def _ganti_akun(self) -> None:
         dialog = LoginDialog(
             self.root, self.auth, role_awal=self.role_aktif, tema=self.tema_aktif
@@ -1033,6 +1145,8 @@ class StokkuApp:
         if dialog.hasil_role:
             self.terapkan_peran(dialog.hasil_role)
 
+    # [UI] Supaya Ctrl+C di terminal bisa menutup aplikasi dengan rapi.
+    # _detak_sinyal membangunkan Python tiap 200 ms agar sinyal Ctrl+C sempat diproses.
     def _pasang_sigint_handler(self) -> None:
         def _tutup_sigint(_sig, _frame) -> None:
             try:
@@ -1050,6 +1164,10 @@ class StokkuApp:
         signal.signal(signal.SIGINT, _tutup_sigint)
         self.root.after(200, _detak_sinyal)
 
+    # [UI][LOGIN/ROLE] TITIK MULAI APLIKASI (dipanggil dari main.py):
+    # 1) sembunyikan jendela utama  2) tampilkan dialog login
+    # 3) login dibatalkan -> tutup aplikasi
+    # 4) login berhasil -> terapkan peran, tampilkan jendela utama, jalankan mainloop
     def jalankan(self) -> None:
         """Meminta login peran terlebih dahulu sebelum menjalankan loop utama GUI."""
         self._pasang_sigint_handler()
@@ -1069,4 +1187,5 @@ class StokkuApp:
         self.root.deiconify()
         self.root.lift()
         self.root.focus_force()
+        # mainloop = aplikasi terus berjalan menunggu klik/ketikan sampai jendela ditutup
         self.root.mainloop()
