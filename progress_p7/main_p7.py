@@ -4,6 +4,12 @@ PIC: YUKEN VELINO (15260767 / @Curzyori) - Kelompok 4 Dasar Pemrograman 15.1C.30
 Dosen Pengampu: Ali Mustopa, M.Kom (AOP) - UBSI
 """
 
+# =====================================================================
+# GAMBARAN BESAR FILE INI (FASE 1 / UTS - PROGRAM UTAMA TERMINAL)
+# Jalankan dengan: cd progress_p7 && python main_p7.py
+# Menampilkan MENU angka 0-7 berulang-ulang (while True) sampai user pilih 0.
+# Tiap menu membaca input keyboard -> validasi -> panggil engine_stok.
+# =====================================================================
 import sys
 from data_store import daftar_barang, log_mutasi
 from engine_stok import (
@@ -21,6 +27,7 @@ from validasi import (
 )
 
 
+# [UI-CLI] Banner judul program
 def cetak_banner_bawaan():
     print("=" * 72)
     print("            STOKKU DESKTOP - MANAJEMEN PERSEDIAAN GUDANG            ")
@@ -29,10 +36,14 @@ def cetak_banner_bawaan():
     print("=" * 72)
 
 
+# [KEUANGAN][P03-Format] Format Rupiah: 1500000 -> 'Rp 1.500.000'
 def format_rupiah(angka: int) -> str:
     return f"Rp {angka:,.0f}".replace(",", ".")
 
 
+# [MENU 1][UI-CLI] Tampilkan tabel stok + ringkasan
+# Kalau modul display_cli (tampilan rapi buatan Mahardika) tersedia, pakai itu.
+# Kalau tidak ada (ImportError), pakai tampilan sederhana di bawah sebagai cadangan.
 def tampilkan_tabel_barang_bawaan():
     try:
         from display_cli import cetak_tabel_barang
@@ -48,6 +59,7 @@ def tampilkan_tabel_barang_bawaan():
     if not daftar_barang:
         print(" Data inventaris masih kosong.")
     else:
+        # [P05-Perulangan] Cetak 1 baris per barang beserta status KRITIS/AMAN
         for item in daftar_barang:
             status = cek_status_stok(item["stok"], item["min_stok"])
             tag_status = f"[{status}]"
@@ -55,11 +67,14 @@ def tampilkan_tabel_barang_bawaan():
             print(f"{item['kode']:<8} | {item['nama'][:30]:<30} | {item['stok']:<6} | {item['satuan']:<6} | {harga_teks:<12} | {tag_status:<8}")
 
     print("-" * 78)
+    # [KEUANGAN] Ringkasan: total SKU, total unit, total modal (stok x harga beli), jumlah kritis
     ringkasan = ringkasan_inventaris(daftar_barang)
     print(f"Total SKU: {ringkasan['total_sku']} | Total Unit: {ringkasan['total_unit']} | Total Modal: {format_rupiah(ringkasan['total_aset'])} | Stok Kritis: {ringkasan['total_kritis']}")
     print("-" * 78)
 
 
+# [MENU 5][MUTASI][UI-CLI] Tampilkan riwayat mutasi
+# Cadangan: dicetak terbalik (reversed) supaya transaksi terbaru di atas.
 def tampilkan_log_mutasi_bawaan():
     try:
         from display_cli import cetak_log_mutasi
@@ -76,14 +91,19 @@ def tampilkan_log_mutasi_bawaan():
         print(" Belum ada riwayat mutasi transaksi.")
     else:
         for log in reversed(log_mutasi):
+            # [P06-Tuple] 'Membongkar' tuple riwayat ke 8 variabel sekaligus
             waktu, kode, nama, jenis, jml, seb, ses, ket = log
             print(f"{waktu:<19} | {kode:<8} | {jenis:<6} | {jml:<5} | {seb:<7} | {ses:<7} | {ket[:20]:<20}")
 
     print("-" * 88)
 
 
+# [MENU 2][BARANG][VALIDASI] Form tambah barang lewat keyboard
+# Setiap isian langsung divalidasi. Kalau ada yang salah -> tampil peringatan
+# dan kembali ke menu (return) tanpa menyimpan apa pun.
 def menu_tambah_barang():
     print("\n--- FORM TAMBAH BARANG BARU ---")
+    # input() = membaca ketikan user, selalu berupa teks (str)
     kode_input = input("Masukkan Kode Barang (misal: ATK04): ").strip()
     valid_kode, hasil_kode = validasi_kode_unik(kode_input, daftar_barang)
     if not valid_kode:
@@ -108,6 +128,7 @@ def menu_tambah_barang():
         print(f"[Peringatan] {hasil_sat}")
         return
 
+    # Harga & stok awal boleh 0 (min_val=0)
     harga_beli_raw = input("Masukkan Harga Beli Modal (Rp): ").strip()
     valid_hb, harga_beli, pesan_hb = validasi_angka_positif(harga_beli_raw, "Harga beli", min_val=0)
     if not valid_hb:
@@ -126,6 +147,7 @@ def menu_tambah_barang():
         print(f"[Peringatan] {pesan_stok}")
         return
 
+    # Batas minimum boleh dikosongkan -> otomatis 5
     min_stok_raw = input("Masukkan Batas Minimum Stok Aman (default: 5): ").strip()
     if not min_stok_raw:
         min_stok = 5
@@ -135,6 +157,7 @@ def menu_tambah_barang():
             print(f"[Peringatan] {pesan_min}")
             return
 
+    # Semua isian lolos -> simpan lewat engine_stok.tambah_barang_baru
     sukses, pesan = tambah_barang_baru(
         daftar_barang,
         log_mutasi,
@@ -153,6 +176,8 @@ def menu_tambah_barang():
         print(f"[Gagal] {pesan}")
 
 
+# [MENU 3][MUTASI] Barang masuk: cari barang -> tampilkan stok sekarang ->
+# minta jumlah (minimal 1) & keterangan -> tambah stok
 def menu_barang_masuk():
     print("\n--- TRANSAKSI BARANG MASUK (RESTOCK) ---")
     kode_input = input("Masukkan Kode Barang: ").strip()
@@ -179,6 +204,8 @@ def menu_barang_masuk():
         print(f"[Gagal] {pesan}")
 
 
+# [MENU 4][MUTASI][VALIDASI] Barang keluar dengan ANTI STOK MINUS:
+# kalau jumlah > stok, transaksi DIBATALKAN dan tampil '[Batal] Stok tidak mencukupi...'
 def menu_barang_keluar():
     print("\n--- TRANSAKSI BARANG KELUAR (ANTI-STOK MINUS) ---")
     kode_input = input("Masukkan Kode Barang: ").strip()
@@ -205,6 +232,8 @@ def menu_barang_keluar():
         print(f"[Batal] {pesan}")
 
 
+# [MENU 6][LAPORAN] Laporan analisis pandas (materi P07).
+# Kalau modul laporan_pandas/pandas tidak tersedia, tampilkan ringkasan sederhana.
 def menu_laporan_analisis():
     print("\n--- LAPORAN ANALISIS PERSEDIAAN (MATERI P07) ---")
     try:
@@ -222,6 +251,9 @@ def menu_laporan_analisis():
     print(f"- Jumlah Barang Status Kritis: {ringkasan['total_kritis']}")
 
 
+# [MENU][P05-Perulangan][P04-Percabangan] MENU UTAMA
+# while True = ulangi terus; keluar hanya lewat 'break' saat user pilih 0.
+# if/elif memilih aksi sesuai angka yang diketik.
 def jalankan_menu_utama():
     cetak_banner_bawaan()
 
@@ -250,15 +282,18 @@ def jalankan_menu_utama():
             tampilkan_log_mutasi_bawaan()
         elif pilihan == "6":
             menu_laporan_analisis()
+        # Menu 7: jalankan 7 kasus uji otomatis dari test_skenario.py
         elif pilihan == "7":
             from test_skenario import jalankan_semua_pengujian
             jalankan_semua_pengujian()
         elif pilihan == "0":
             print("\nTerima kasih. Program Stokku Desktop ditutup.")
             break
+        # Input selain 0-7 ditolak dengan peringatan, menu tampil lagi
         else:
             print("[Peringatan] Pilihan tidak valid. Silakan masukkan angka 0 sampai 7.")
 
 
+# Program dimulai di sini saat file dijalankan langsung
 if __name__ == "__main__":
     jalankan_menu_utama()

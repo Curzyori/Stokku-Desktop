@@ -3,6 +3,16 @@ Dialog Form Tambah/Ubah Barang dan Transaksi Mutasi Stok Dual-Theme (Sesuai DESI
 PIC: MAHARDIKA ATHAILLAH (15260673) - Kelompok 4 Dasar Pemrograman 15.1C.30
 """
 
+# =====================================================================
+# GAMBARAN BESAR FILE INI
+# Berisi jendela-jendela pop-up (dialog) untuk input data:
+#   1) BarangFormDialog   : form TAMBAH / UBAH barang (khusus Owner)
+#   2) MutasiDialog       : form BARANG MASUK / BARANG KELUAR untuk 1 barang
+#   3) ProfilGudangDialog : form ubah nama gudang & nama pemilik (khusus Owner)
+#   4) MutasiMassalDialog : form mutasi banyak barang sekaligus
+# Di sini hanya ada tampilan + pengecekan ringan saat mengetik.
+# Pemeriksaan & penyimpanan sebenarnya dikerjakan oleh StokService.
+# =====================================================================
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -11,6 +21,7 @@ from app.services.validator import ValidationError, validasi_bilangan_bulat
 from app.ui.login_dialog import pusatkan_jendela
 from app.ui.theme import THEMES
 
+# [UI] Pilihan bawaan dropdown Kategori (P06: tuple = daftar yang tidak bisa diubah)
 KATEGORI_DEFAULT = (
     "ATK",
     "Kertas",
@@ -22,6 +33,7 @@ KATEGORI_DEFAULT = (
     "Lainnya",
 )
 
+# [UI] Pilihan bawaan dropdown Satuan
 SATUAN_DEFAULT = (
     "Pcs",
     "Pack",
@@ -37,6 +49,8 @@ SATUAN_DEFAULT = (
 )
 
 
+# [UI][KEUANGAN] Format angka harga saat diketik: '10000' -> '10.000'
+# Semua karakter selain angka dibuang dulu, lalu diberi titik ribuan.
 def _format_ribuan(teks: str) -> str:
     """Memformat deretan digit menjadi pemisah ribuan titik (contoh: 10000 -> 10.000)."""
     digit = "".join(ch for ch in str(teks) if ch.isdigit())
@@ -45,6 +59,10 @@ def _format_ribuan(teks: str) -> str:
     return f"{int(digit):,}".replace(",", ".")
 
 
+# [UI][VALIDASI] Penjaga ketikan (dipanggil setiap tombol keyboard ditekan):
+# _hanya_digit             : hanya angka (untuk stok & jumlah)
+# _hanya_digit_atau_pemisah: angka + titik/koma (untuk harga)
+# _hanya_kode_barang       : huruf/angka, maks 20 karakter (untuk kode barang)
 def _hanya_digit(nilai_baru: str) -> bool:
     return nilai_baru == "" or nilai_baru.isdigit()
 
@@ -57,6 +75,10 @@ def _hanya_kode_barang(nilai_baru: str) -> bool:
     return nilai_baru == "" or (len(nilai_baru) <= 20 and nilai_baru.isalnum())
 
 
+# [UI][BARANG] FORM TAMBAH / UBAH BARANG (khusus Owner)
+# mode='tambah' -> form kosong + kolom Stok Awal
+# mode='ubah'   -> form terisi data lama, kode barang dikunci (readonly), tanpa kolom stok
+# on_sukses     -> fungsi yang dipanggil setelah berhasil (untuk refresh tabel utama)
 class BarangFormDialog(tk.Toplevel):
     """Form dialog pop-up untuk menambah atau mengubah data barang (khusus Owner)."""
 
@@ -85,9 +107,11 @@ class BarangFormDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
 
+        # Harga lama ditampilkan dengan titik ribuan supaya mudah dibaca
         harga_beli_awal = _format_ribuan(self.barang.get("harga_beli", ""))
         harga_jual_awal = _format_ribuan(self.barang.get("harga_jual", ""))
 
+        # [P02-Dict] Kamus penampung isi setiap kolom form
         self.vars = {
             "kode_barang": tk.StringVar(value=str(self.barang.get("kode_barang", ""))),
             "nama_barang": tk.StringVar(value=str(self.barang.get("nama_barang", ""))),
@@ -103,6 +127,7 @@ class BarangFormDialog(tk.Toplevel):
         self.widgets: dict[str, tk.Widget] = {}
         self.var_error = tk.StringVar(value="")
         self.var_sukses = tk.StringVar(value="")
+        # Kalau user mengetik ulang, pesan error lama dihapus
         for var in self.vars.values():
             var.trace_add("write", lambda *_args: self.var_error.set(""))
 
@@ -110,11 +135,14 @@ class BarangFormDialog(tk.Toplevel):
         self.update_idletasks()
         tinggi = max(430, self.winfo_reqheight() + 16)
         pusatkan_jendela(self, 470, tinggi)
+        # Enter = Simpan, Ctrl+Enter = Simpan & Tambah Lagi, Esc = tutup
         self.bind("<Return>", lambda _e: self._simpan(lanjut=False))
         if self.mode == "tambah":
             self.bind("<Control-Return>", lambda _e: self._simpan(lanjut=True))
         self.bind("<Escape>", lambda _e: self.destroy())
 
+    # [UI] Isi dropdown = pilihan bawaan + kategori/satuan yang sudah pernah dipakai
+    # di database (jadi kategori buatan user sendiri ikut muncul).
     def _opsi_dropdown(self, field: str, bawaan: tuple[str, ...]) -> list[str]:
         opsi = list(bawaan)
         for item in self.stok_service.db.get_semua_barang():
@@ -123,17 +151,20 @@ class BarangFormDialog(tk.Toplevel):
                 opsi.append(nilai)
         return opsi
 
+    # [UI] Saat harga diketik, langsung diformat jadi ribuan & kursor pindah ke ujung
     def _on_ketik_harga(self, key: str, widget: ttk.Entry) -> None:
         terformat = _format_ribuan(self.vars[key].get())
         if self.vars[key].get() != terformat:
             self.vars[key].set(terformat)
             widget.icursor(tk.END)
 
+    # [UI] Susun isi form baris demi baris
     def _bangun_ui(self) -> None:
         t = self.tema
         body = tk.Frame(self, bg=t["canvas"], padx=22, pady=16)
         body.pack(fill="both", expand=True)
 
+        # Daftarkan penjaga ketikan & pesan error yang muncul jika ketikan ditolak
         vcmd_digit = (self.register(_hanya_digit), "%P")
         vcmd_harga = (self.register(_hanya_digit_atau_pemisah), "%P")
         vcmd_kode = (self.register(_hanya_kode_barang), "%P")
@@ -158,6 +189,7 @@ class BarangFormDialog(tk.Toplevel):
         opsi_kategori = self._opsi_dropdown("kategori", KATEGORI_DEFAULT)
         opsi_satuan = self._opsi_dropdown("satuan", SATUAN_DEFAULT)
 
+        # Daftar kolom form: (label di layar, kunci data)
         daftar_field = [
             ("Kode Barang (Alfanumerik)", "kode_barang"),
             ("Nama Barang", "nama_barang"),
@@ -166,10 +198,12 @@ class BarangFormDialog(tk.Toplevel):
             ("Harga Beli (Rp)", "harga_beli"),
             ("Harga Jual (Rp)", "harga_jual"),
         ]
+        # Kolom Stok Awal hanya muncul saat TAMBAH barang
         if self.mode == "tambah":
             daftar_field.append(("Stok Awal", "stok"))
         daftar_field.append(("Batas Minimum Stok", "min_stok"))
 
+        # [P05-Perulangan] Buat label + kolom isian untuk setiap field
         for baris_idx, (label_teks, key) in enumerate(daftar_field):
             tk.Label(
                 body,
@@ -179,6 +213,7 @@ class BarangFormDialog(tk.Toplevel):
                 fg=t["ink"],
             ).grid(row=baris_idx, column=0, sticky="w", pady=6, padx=(0, 12))
 
+            # [P04-Percabangan] Jenis kolom ditentukan oleh nama field-nya
             if key in ("kategori", "satuan"):
                 opsi = opsi_kategori if key == "kategori" else opsi_satuan
                 widget = ttk.Combobox(
@@ -224,6 +259,7 @@ class BarangFormDialog(tk.Toplevel):
                     lambda _e, w=widget: self._on_ketik_kode(w),
                 )
                 widget.focus_set()
+            # Saat mode UBAH, kode barang tidak bisa diubah (readonly)
             else:
                 state = (
                     "readonly"
@@ -241,6 +277,7 @@ class BarangFormDialog(tk.Toplevel):
 
         body.grid_columnconfigure(1, weight=1)
 
+        # Label merah untuk pesan error, label hijau untuk pesan sukses
         tk.Label(
             body,
             textvariable=self.var_error,
@@ -261,6 +298,7 @@ class BarangFormDialog(tk.Toplevel):
             justify="left",
         ).grid(row=len(daftar_field) + 1, column=0, columnspan=2, sticky="w", pady=(2, 2))
 
+        # Tombol aksi: Batal, Simpan, dan (khusus tambah) Simpan & Tambah Lagi
         aksi = tk.Frame(body, bg=t["canvas"], pady=10)
         aksi.grid(row=len(daftar_field) + 2, column=0, columnspan=2, sticky="ew")
         ttk.Button(aksi, text="Batal", command=self.destroy).pack(
@@ -279,6 +317,7 @@ class BarangFormDialog(tk.Toplevel):
                 command=lambda: self._simpan(lanjut=True),
             ).pack(side="right")
 
+    # [UI] Kode barang otomatis jadi HURUF BESAR saat diketik
     def _on_ketik_kode(self, widget: ttk.Entry) -> None:
         teks = self.vars["kode_barang"].get()
         atas = teks.upper()
@@ -286,6 +325,8 @@ class BarangFormDialog(tk.Toplevel):
             self.vars["kode_barang"].set(atas)
             widget.icursor(tk.END)
 
+    # [UI] Arahkan kursor ke kolom yang salah berdasarkan isi pesan error
+    # Contoh: pesan mengandung 'harga jual' -> kursor pindah ke kolom Harga Jual.
     def _fokus_field_dari_pesan(self, pesan: str) -> None:
         teks = pesan.lower()
         urutan = (
@@ -303,6 +344,11 @@ class BarangFormDialog(tk.Toplevel):
                 self.widgets[key].focus_set()
                 return
 
+    # [UI][BARANG][KEUANGAN] Saat tombol Simpan ditekan:
+    # 1) Cek RUGI: kalau harga jual < harga beli, minta konfirmasi dulu (Ya/Tidak)
+    # 2) Kirim semua isian ke StokService (tambah_barang_baru / ubah_barang)
+    # 3) Gagal -> tampilkan pesan error. Berhasil -> refresh tabel utama.
+    # 4) Kalau 'Simpan & Tambah Lagi', form dikosongkan untuk barang berikutnya.
     def _simpan(self, lanjut: bool = False) -> None:
         self.var_sukses.set("")
         try:
@@ -312,6 +358,7 @@ class BarangFormDialog(tk.Toplevel):
             jual = validasi_bilangan_bulat(
                 self.vars["harga_jual"].get(), "Harga jual", min_val=0
             )
+            # [KEUANGAN] Peringatan potensi rugi
             if jual < beli:
                 tetap_simpan = messagebox.askyesno(
                     "Peringatan Harga Jual",
@@ -321,9 +368,11 @@ class BarangFormDialog(tk.Toplevel):
                 if not tetap_simpan:
                     self.widgets["harga_jual"].focus_set()
                     return
+        # Format salah diabaikan dulu di sini; nanti tetap ditolak oleh StokService
         except ValidationError:
             pass
 
+        # Ambil semua isian form menjadi dict
         payload = {k: v.get() for k, v in self.vars.items()}
         if self.mode == "tambah":
             sukses, pesan = self.stok_service.tambah_barang_baru(self.role, payload)
@@ -340,6 +389,7 @@ class BarangFormDialog(tk.Toplevel):
         if self.on_sukses:
             self.on_sukses()
 
+        # Mode lanjut: kosongkan kolom (kategori/satuan/min stok dibiarkan) untuk input berikutnya
         if lanjut and self.mode == "tambah":
             for key in ("kode_barang", "nama_barang", "harga_beli", "harga_jual", "stok"):
                 self.vars[key].set("")
@@ -352,6 +402,9 @@ class BarangFormDialog(tk.Toplevel):
         self.destroy()
 
 
+# [UI][MUTASI] FORM BARANG MASUK / KELUAR untuk satu barang
+# Header hijau untuk MASUK, oranye untuk KELUAR.
+# Menampilkan sisa stok sekarang supaya user tahu batas maksimal barang keluar.
 class MutasiDialog(tk.Toplevel):
     """Dialog transaksi barang masuk atau barang keluar (anti-stok minus)."""
 
@@ -384,6 +437,7 @@ class MutasiDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
 
+        # Keterangan otomatis: MASUK = 'Pasokan Pemasok', KELUAR = 'Penjualan Toko'
         ket_default = "Pasokan Pemasok" if self.jenis == "MASUK" else "Penjualan Toko"
         self.var_jumlah = tk.StringVar()
         self.var_ket = tk.StringVar(value=ket_default)
@@ -397,6 +451,7 @@ class MutasiDialog(tk.Toplevel):
         self.bind("<Return>", lambda _e: self._proses())
         self.bind("<Escape>", lambda _e: self.destroy())
 
+    # [UI] Susun tampilan form mutasi
     def _bangun_ui(self) -> None:
         t = self.tema
         warna_header = t["brand"] if self.jenis == "MASUK" else t["accent"]
@@ -446,6 +501,7 @@ class MutasiDialog(tk.Toplevel):
             invalidcommand=ivcmd_digit,
         )
         self.entry_jml.pack(fill="x", ipady=3)
+        # Setiap kali angka diketik, cek langsung apakah melebihi stok
         self.entry_jml.bind("<KeyRelease>", lambda _e: self._cek_jumlah_realtime())
         self.entry_jml.focus_set()
 
@@ -480,6 +536,9 @@ class MutasiDialog(tk.Toplevel):
             aksi, text="Simpan Transaksi", style=style_btn, command=self._proses
         ).pack(side="right")
 
+    # [UI][VALIDASI][MUTASI] Peringatan ANTI-MINUS secara langsung saat mengetik
+    # Khusus KELUAR: kalau jumlah > stok, langsung muncul tulisan merah
+    # sebelum tombol simpan ditekan.
     def _cek_jumlah_realtime(self) -> None:
         teks = self.var_jumlah.get().strip()
         if (
@@ -493,6 +552,9 @@ class MutasiDialog(tk.Toplevel):
         else:
             self.var_error.set("")
 
+    # [UI][MUTASI] Saat 'Simpan Transaksi' ditekan:
+    # MASUK -> StokService.transaksi_masuk, KELUAR -> StokService.transaksi_keluar
+    # Gagal -> tampilkan pesan. Berhasil -> pesan sukses + refresh tabel utama.
     def _proses(self) -> None:
         if self.jenis == "MASUK":
             sukses, pesan = self.stok_service.transaksi_masuk(
@@ -523,6 +585,7 @@ class MutasiDialog(tk.Toplevel):
         self.destroy()
 
 
+# [UI][PROFIL] FORM PROFIL GUDANG: ubah nama gudang & nama pemilik (khusus Owner)
 class ProfilGudangDialog(tk.Toplevel):
     """Dialog pembaruan nama gudang dan nama pemilik usaha (khusus Owner)."""
 
@@ -541,6 +604,7 @@ class ProfilGudangDialog(tk.Toplevel):
         self.on_sukses = on_sukses
 
         t = THEMES[tema]
+        # Isi awal form diambil dari profil yang tersimpan sekarang
         profil = self.stok_service.get_profil_gudang()
         self.var_gudang = tk.StringVar(value=profil["nama_gudang"])
         self.var_owner = tk.StringVar(value=profil["nama_owner"])
@@ -561,6 +625,7 @@ class ProfilGudangDialog(tk.Toplevel):
         self.bind("<Return>", lambda _e: self._simpan())
         self.bind("<Escape>", lambda _e: self.destroy())
 
+    # [UI] Susun tampilan form profil
     def _bangun_ui(self) -> None:
         t = THEMES[self.tema]
         header = tk.Frame(self, bg=t["heading_bg"], padx=20, pady=12)
@@ -620,6 +685,7 @@ class ProfilGudangDialog(tk.Toplevel):
             aksi, text="Simpan Profil", style="Primary.TButton", command=self._simpan
         ).pack(side="right")
 
+    # [UI][PROFIL] Simpan profil lewat StokService.ubah_profil_gudang
     def _simpan(self) -> None:
         sukses, pesan = self.stok_service.ubah_profil_gudang(
             self.role, self.var_gudang.get(), self.var_owner.get()
@@ -638,6 +704,9 @@ class ProfilGudangDialog(tk.Toplevel):
         self.destroy()
 
 
+# [UI][MUTASI] FORM MUTASI MASSAL (banyak barang sekaligus)
+# Tampil daftar semua barang, user cukup isi kolom Jumlah pada barang yang
+# ingin diproses (yang kosong dilewati). Pilih jenis MASUK atau KELUAR di atas.
 class MutasiMassalDialog(tk.Toplevel):
     """Dialog transaksi mutasi stok sekaligus untuk banyak barang dalam satu aksi."""
 
@@ -666,6 +735,7 @@ class MutasiMassalDialog(tk.Toplevel):
         )
         self.var_ket = tk.StringVar(value=ket_awal)
         self.var_error = tk.StringVar(value="")
+        # entries_jumlah: list berisi (data barang, isian jumlah, kolom input) tiap baris
         self.entries_jumlah: list[tuple[dict, tk.StringVar, ttk.Entry]] = []
 
         self.title("Mutasi Stok Sekaligus")
@@ -680,6 +750,7 @@ class MutasiMassalDialog(tk.Toplevel):
         self.bind("<Control-Return>", lambda _e: self._proses())
         self.bind("<Escape>", lambda _e: self.destroy())
 
+    # [UI] Saat jenis diganti, keterangan default ikut diganti (kalau belum diubah user)
     def _on_ubah_jenis(self) -> None:
         ket = self.var_ket.get().strip()
         if ket in ("", "Pasokan Pemasok", "Penjualan Toko"):
@@ -688,6 +759,7 @@ class MutasiMassalDialog(tk.Toplevel):
             )
         self.var_error.set("")
 
+    # [UI] Susun tampilan: header, pilihan jenis + keterangan, tabel isian, tombol
     def _bangun_ui(self) -> None:
         t = self.tema
         header = tk.Frame(self, bg=t["heading_bg"], padx=20, pady=12)
@@ -743,6 +815,7 @@ class MutasiMassalDialog(tk.Toplevel):
             side="left", fill="x", expand=True
         )
 
+        # Wadah tabel dengan judul kolom: Kode, Nama Barang, Stok Kini, Jumlah
         wadah_tabel = tk.Frame(
             self,
             bg=t["surface"],
@@ -769,6 +842,7 @@ class MutasiMassalDialog(tk.Toplevel):
                 fg=t["heading_fg"],
             ).pack(side="left", padx=4)
 
+        # Canvas + Scrollbar supaya daftar barang yang panjang bisa digulir
         canvas = tk.Canvas(wadah_tabel, bg=t["surface"], highlightthickness=0)
         scroll = ttk.Scrollbar(wadah_tabel, orient="vertical", command=canvas.yview)
         isi_frame = tk.Frame(canvas, bg=t["surface"])
@@ -795,8 +869,10 @@ class MutasiMassalDialog(tk.Toplevel):
             ),
         )
 
+        # [P05-Perulangan] Buat 1 baris isian untuk setiap barang
         daftar = self.stok_service.daftar_barang(role=self.role)
         for idx, item in enumerate(daftar):
+            # Warna latar selang-seling (zebra)
             bg_baris = t["surface"] if idx % 2 == 0 else t["surface_alt"]
             baris = tk.Frame(isi_frame, bg=bg_baris, padx=10, pady=4)
             baris.pack(fill="x")
@@ -826,6 +902,7 @@ class MutasiMassalDialog(tk.Toplevel):
                 anchor="center",
                 font=("Noto Sans", 9),
                 bg=bg_baris,
+                # Stok barang KRITIS ditulis merah
                 fg=t["kritis_fg"] if item["status"] == "KRITIS" else t["ink_muted"],
             ).pack(side="left", padx=4)
 
@@ -867,6 +944,9 @@ class MutasiMassalDialog(tk.Toplevel):
             command=self._proses,
         ).pack(side="right")
 
+    # [UI][MUTASI] Saat 'Simpan Semua' ditekan:
+    # Kumpulkan hanya baris yang jumlahnya diisi (bukan kosong / 0), lalu kirim
+    # ke StokService.transaksi_mutasi_massal (prinsip semua-atau-tidak-sama-sekali).
     def _proses(self) -> None:
         daftar_item = []
         for item, var_jml, _ent in self.entries_jumlah:

@@ -5,8 +5,19 @@ Mata Kuliah: Dasar Pemrograman (Kode: 894) - Universitas Bina Sarana Informatika
 Dosen Pengampu: Ali Mustopa, M.Kom (AOP)
 """
 
+# =====================================================================
+# GAMBARAN BESAR FILE INI (FASE 1 / UTS - LAPORAN PANDAS, MATERI P07)
+# Mengubah list barang & tuple riwayat menjadi DataFrame (tabel pandas),
+# lalu menghitung laporan keuangan dan menampilkannya sebagai sub-menu terminal.
+#
+# RUMUS KEUANGAN per barang:
+#   Nilai Modal    = Stok x Harga Beli
+#   Estimasi Omzet = Stok x Harga Jual
+#   Potensi Laba   = (Harga Jual - Harga Beli) x Stok
+# =====================================================================
 from typing import List, Dict, Tuple, Optional, Any
 
+# [LAPORAN] Kalau pandas belum terinstal, program tetap jalan (fitur laporan dimatikan)
 try:
     import pandas as pd
     PANDAS_TERSEDIA = True
@@ -15,11 +26,13 @@ except ImportError:
     PANDAS_TERSEDIA = False
 
 
+# [LAPORAN] Cek pandas terpasang atau tidak
 def cek_ketersediaan_pandas() -> bool:
     """Memeriksa apakah pustaka pandas sudah terpasang di sistem."""
     return PANDAS_TERSEDIA
 
 
+# [KEUANGAN][P03-Format] Format Rupiah: 1500000 -> 'Rp 1.500.000'
 def format_rupiah(nilai: Any) -> str:
     """Format angka ke dalam mata uang Rupiah standar."""
     try:
@@ -30,6 +43,8 @@ def format_rupiah(nilai: Any) -> str:
         return "Rp 0"
 
 
+# [LAPORAN][KEUANGAN][P07-Pandas] List barang -> DataFrame 12 kolom
+# Ditambah kolom hitungan: Nilai Modal, Estimasi Omzet, Potensi Laba, Status.
 def buat_dataframe_barang(daftar_barang: List[Dict[str, Any]]) -> Optional[Any]:
     """
     Mengonversi daftar dictionary barang ke dalam objek pandas.DataFrame.
@@ -47,7 +62,9 @@ def buat_dataframe_barang(daftar_barang: List[Dict[str, Any]]) -> Optional[Any]:
         ])
 
     baris_data = []
+    # [P05-Perulangan] Hitung setiap barang lalu kumpulkan sebagai baris
     for item in daftar_barang:
+        # Mendukung kunci versi Fase 2 ('kode_barang') maupun Fase 1 ('kode')
         kode = item.get("kode_barang") or item.get("kode", "")
         nama = item.get("nama_barang") or item.get("nama", "")
         kategori = item.get("kategori", "")
@@ -57,9 +74,13 @@ def buat_dataframe_barang(daftar_barang: List[Dict[str, Any]]) -> Optional[Any]:
         stok = int(item.get("stok", 0))
         min_stok = int(item.get("min_stok", 5))
 
+        # RUMUS: Nilai Modal = stok x harga beli
         nilai_modal = stok * harga_beli
+        # RUMUS: Estimasi Omzet = stok x harga jual
         estimasi_omzet = stok * harga_jual
+        # RUMUS: Potensi Laba = (harga jual - harga beli) x stok
         potensi_laba = (harga_jual - harga_beli) * stok
+        # [P04-Percabangan] KRITIS jika stok <= batas minimum
         status = "KRITIS" if stok <= min_stok else "AMAN"
 
         baris_data.append({
@@ -81,6 +102,7 @@ def buat_dataframe_barang(daftar_barang: List[Dict[str, Any]]) -> Optional[Any]:
     return df
 
 
+# [LAPORAN][MUTASI][P07-Pandas] List tuple riwayat -> DataFrame 8 kolom
 def buat_dataframe_mutasi(log_mutasi: List[Tuple]) -> Optional[Any]:
     """
     Mengonversi list of tuple riwayat transaksi mutasi ke pandas.DataFrame.
@@ -98,6 +120,7 @@ def buat_dataframe_mutasi(log_mutasi: List[Tuple]) -> Optional[Any]:
 
     data_mutasi = []
     for log in log_mutasi:
+        # [P06-Tuple] Bongkar tuple riwayat menjadi 8 variabel
         waktu, kode, nama, jenis, jumlah, seb, ses, ket = log
         data_mutasi.append({
             "Waktu": waktu,
@@ -114,6 +137,8 @@ def buat_dataframe_mutasi(log_mutasi: List[Tuple]) -> Optional[Any]:
     return df
 
 
+# [LAPORAN][KEUANGAN][P07-Pandas] REKAP PER KATEGORI dengan groupby
+# Per kategori dihitung: jumlah SKU, total unit, total modal, rata-rata harga beli.
 def rekapitulasi_kategori(df_barang: Any) -> Optional[Any]:
     """
     Menghasilkan agregasi statistik per kategori menggunakan method groupby() Pandas.
@@ -122,6 +147,7 @@ def rekapitulasi_kategori(df_barang: Any) -> Optional[Any]:
     if not PANDAS_TERSEDIA or df_barang is None or df_barang.empty:
         return None
 
+    # groupby('Kategori') = kelompokkan; agg = hitung count/sum/mean per kelompok
     rekap = df_barang.groupby("Kategori").agg(
         Total_SKU=("Kode", "count"),
         Total_Unit=("Stok", "sum"),
@@ -129,10 +155,13 @@ def rekapitulasi_kategori(df_barang: Any) -> Optional[Any]:
         Rata_Harga_Beli=("Harga Beli", "mean")
     ).reset_index()
 
+    # Bulatkan rata-rata harga ke angka bulat
     rekap["Rata_Harga_Beli"] = rekap["Rata_Harga_Beli"].round(0).astype(int)
     return rekap
 
 
+# [LAPORAN][MUTASI][P07-Pandas] Saring riwayat: MASUK saja / KELUAR saja / SEMUA
+# df[df['Jenis'] == 'MASUK'] = filter boolean (ambil baris yang kondisinya True)
 def filter_mutasi_berdasarkan_jenis(df_mutasi: Any, jenis: str = "SEMUA") -> Optional[Any]:
     """
     Menyaring data mutasi berdasarkan jenis transaksi (SEMUA, MASUK, atau KELUAR).
@@ -146,6 +175,9 @@ def filter_mutasi_berdasarkan_jenis(df_mutasi: Any, jenis: str = "SEMUA") -> Opt
     return df_mutasi.copy()
 
 
+# [LAPORAN][KEUANGAN][P07-Pandas] STATISTIK DESKRIPTIF gudang:
+# total SKU, total unit, total modal, total omzet, total laba, jumlah kritis,
+# barang stok terbanyak (idxmax) dan tersedikit (idxmin).
 def ringkasan_statistik_deskriptif(df_barang: Any) -> Dict[str, Any]:
     """
     Menghitung metrik analitis deskriptif inventaris gudang berbasis operasi Pandas.
@@ -163,12 +195,15 @@ def ringkasan_statistik_deskriptif(df_barang: Any) -> Dict[str, Any]:
         }
 
     total_sku = len(df_barang)
+    # .sum() = jumlahkan seluruh isi satu kolom
     total_unit = int(df_barang["Stok"].sum())
     total_modal = int(df_barang["Nilai Modal"].sum())
     total_omzet = int(df_barang["Estimasi Omzet"].sum())
     total_laba = int(df_barang["Potensi Laba"].sum())
+    # Hitung baris yang Status-nya KRITIS (True dihitung 1)
     jumlah_kritis = int((df_barang["Status"] == "KRITIS").sum())
 
+    # idxmax/idxmin = nomor baris dengan stok paling banyak / paling sedikit
     idx_maks = df_barang["Stok"].idxmax()
     idx_min = df_barang["Stok"].idxmin()
 
@@ -187,6 +222,7 @@ def ringkasan_statistik_deskriptif(df_barang: Any) -> Dict[str, Any]:
     }
 
 
+# [LAPORAN][UI-CLI] Cetak tabel barang hasil DataFrame (sub-menu 1)
 def tampilkan_tabel_barang_pandas(df_barang: Any) -> None:
     """Mencetak data master produk dalam format tabel tabular yang terstruktur."""
     if df_barang is None or df_barang.empty:
@@ -200,6 +236,7 @@ def tampilkan_tabel_barang_pandas(df_barang: Any) -> None:
     print(header)
     print("-" * 105)
 
+    # iterrows = ulangi setiap baris DataFrame
     for _, row in df_barang.iterrows():
         status_tag = f"[{row['Status']}]"
         print(
@@ -214,6 +251,7 @@ def tampilkan_tabel_barang_pandas(df_barang: Any) -> None:
     print("=" * 105)
 
 
+# [LAPORAN][UI-CLI] Cetak tabel rekap per kategori (sub-menu 2)
 def tampilkan_rekap_kategori(rekap: Any) -> None:
     """Mencetak tabel rekapitulasi nilai persediaan per kategori."""
     if rekap is None or rekap.empty:
@@ -237,6 +275,7 @@ def tampilkan_rekap_kategori(rekap: Any) -> None:
     print("-" * 76)
 
 
+# [LAPORAN][UI-CLI] Cetak tabel riwayat mutasi (sub-menu 4, 5, 6)
 def tampilkan_tabel_mutasi_pandas(df_mutasi: Any, filter_judul: str = "SEMUA") -> None:
     """Mencetak tabel log mutasi transaksi arus barang."""
     if df_mutasi is None or df_mutasi.empty:
@@ -262,11 +301,14 @@ def tampilkan_tabel_mutasi_pandas(df_mutasi: Any, filter_judul: str = "SEMUA") -
     print("=" * 108)
 
 
+# [MENU 6][LAPORAN][P05-Perulangan] SUB-MENU LAPORAN (dipanggil dari main_p7.py menu 6)
+# Pilihan 1-6 menampilkan laporan berbeda; 0 kembali ke menu utama.
 def tampilkan_laporan_pandas(daftar_barang: List[Dict[str, Any]], log_mutasi: List[Tuple]) -> None:
     """
     Titik integrasi utama yang dipanggil oleh main_p7.py pada Opsi Menu 6.
     Menampilkan menu navigasi analisis laporan berbasis Pandas dengan antarmuka terminal interaktif.
     """
+    # Pandas tidak ada -> tampilkan petunjuk instalasi, lalu kembali
     if not PANDAS_TERSEDIA:
         print("\n" + "!" * 72)
         print(" [PERINGATAN] Modul 'pandas' belum terpasang pada lingkungan Python Anda.")
@@ -276,6 +318,7 @@ def tampilkan_laporan_pandas(daftar_barang: List[Dict[str, Any]], log_mutasi: Li
         print("!" * 72)
         return
 
+    # Siapkan DataFrame sekali di awal sebelum masuk perulangan menu
     df_barang = buat_dataframe_barang(daftar_barang)
     df_mutasi = buat_dataframe_mutasi(log_mutasi)
 
@@ -300,6 +343,7 @@ def tampilkan_laporan_pandas(daftar_barang: List[Dict[str, Any]], log_mutasi: Li
         elif pilihan == "2":
             rekap = rekapitulasi_kategori(df_barang)
             tampilkan_rekap_kategori(rekap)
+        # [KEUANGAN] Sub-menu 3: cetak ringkasan modal, omzet, laba, kritis
         elif pilihan == "3":
             stats = ringkasan_statistik_deskriptif(df_barang)
             print("\n" + "-" * 60)

@@ -4,6 +4,12 @@ PIC: YUKEN VELINO (15260767) - Kelompok 4 Dasar Pemrograman 15.1C.30
 Target Evaluasi: Pertemuan 8 (UTS) - Dosen: Ali Mustopa, M.Kom (AOP)
 """
 
+# =====================================================================
+# GAMBARAN BESAR FILE INI (FASE 1 / UTS - PENGUJIAN OTOMATIS)
+# Menjalankan 7 kasus uji (TC-01 s.d. TC-07) untuk membuktikan logika stok benar.
+# Jalankan: cd progress_p7 && python test_skenario.py (atau menu 7 di main_p7.py)
+# Setiap kasus menampilkan LULUS/GAGAL; di akhir ada skor total.
+# =====================================================================
 import sys
 from data_store import daftar_barang, log_mutasi, reset_data
 from engine_stok import (
@@ -19,6 +25,7 @@ from engine_stok import (
 from validasi import cari_barang_by_kode
 
 
+# [TEST] Fungsi utama pengujian. reset_data() dulu supaya hasil selalu sama setiap dijalankan.
 def jalankan_semua_pengujian():
     reset_data()
     total_lulus = 0
@@ -31,6 +38,7 @@ def jalankan_semua_pengujian():
     print(" Test Runner & Backend Lead: YUKEN VELINO (15260767 / @Curzyori)")
     print("=" * 72)
 
+    # [TEST] TC-01 Data awal: 3 barang + 3 riwayat saldo awal
     # -------------------------------------------------------------------------
     # TC-01: Inisialisasi Data Master & Saldo Awal
     # -------------------------------------------------------------------------
@@ -48,6 +56,7 @@ def jalankan_semua_pengujian():
     else:
         print("  Status: GAGAL (Inisialisasi data tidak sesuai spesifikasi)")
 
+    # [TEST] TC-02 Tambah barang + tolak kode kembar
     # -------------------------------------------------------------------------
     # TC-02: Tambah Barang Valid & Proteksi Kode Duplikat
     # -------------------------------------------------------------------------
@@ -91,6 +100,7 @@ def jalankan_semua_pengujian():
     else:
         print("  Status: GAGAL (Validasi kode unik bermasalah)")
 
+    # [TEST] TC-03 Barang masuk menambah stok
     # -------------------------------------------------------------------------
     # TC-03: Transaksi Barang Masuk (Restock)
     # -------------------------------------------------------------------------
@@ -116,6 +126,7 @@ def jalankan_semua_pengujian():
     else:
         print("  Status: GAGAL (Transaksi barang masuk tidak berjalan semestinya)")
 
+    # [TEST] TC-04 Barang keluar normal mengurangi stok
     # -------------------------------------------------------------------------
     # TC-04: Transaksi Barang Keluar Normal
     # -------------------------------------------------------------------------
@@ -141,6 +152,7 @@ def jalankan_semua_pengujian():
     else:
         print("  Status: GAGAL (Transaksi barang keluar normal bermasalah)")
 
+    # [TEST] TC-05 ANTI STOK MINUS: keluar melebihi stok harus ditolak
     # -------------------------------------------------------------------------
     # TC-05: Proteksi Anti-Stok Minus
     # -------------------------------------------------------------------------
@@ -172,6 +184,7 @@ def jalankan_semua_pengujian():
     else:
         print("  Status: GAGAL (Proteksi stok minus bobol)")
 
+    # [TEST] TC-06 Status KRITIS muncul saat stok <= minimum
     # -------------------------------------------------------------------------
     # TC-06: Peringatan Dini Status Stok Kritis
     # -------------------------------------------------------------------------
@@ -197,6 +210,7 @@ def jalankan_semua_pengujian():
     else:
         print("  Status: GAGAL (Deteksi status kritis tidak akurat)")
 
+    # [TEST][KEUANGAN] TC-07 Total unit & total nilai modal (stok x harga beli) benar
     # -------------------------------------------------------------------------
     # TC-07: Perhitungan Total Unit Fisik & Akumulasi Aset Modal
     # -------------------------------------------------------------------------
