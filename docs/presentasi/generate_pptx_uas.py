@@ -1,7 +1,7 @@
 """
 Generator Presentasi Final UAS Stokku Desktop (18 Slide Widescreen 16:9).
 Menyusun slide per peran (Yuken: Backend, Mahardika: UI/UX, Renkyna: Laporan & Poster)
-dengan visual asli aplikasi, poster, diagram, serta Speaker Notes umpan tanya jawab.
+dengan visual asli aplikasi, poster, diagram, serta catatan presenter per slide.
 
 Jalankan:
     uv run --with python-pptx --with pillow python3 docs/presentasi/generate_pptx_uas.py
@@ -504,7 +504,7 @@ def build_deck() -> None:
     )
     add_notes(
         s2,
-        "Pembicara: Yuken.\nUmpan pertanyaan: Batasan sistem (Non-Goals) — fokus manajemen stok & mutasi gudang, bukan mesin kasir POS atau cetak struk termal.",
+        "Pembicara: Yuken.\nPoin fokus: Jelaskan batasan sistem (Non-Goals), yaitu fokus pada manajemen stok dan mutasi gudang, bukan mesin kasir POS atau cetak struk termal.",
     )
 
     # ------------------------------------------------------------------
@@ -562,7 +562,7 @@ def build_deck() -> None:
     add_picture_fit(s3, ASSETS / "diagrams" / "01-arsitektur-sistem.png", 8.05, 2.02, 4.58, 4.4)
     add_notes(
         s3,
-        "Pembicara: Yuken.\nUmpan dosen: 'Kenapa UI dipisah dari Service & DB?' -> Jika suatu saat UI diganti ke web/mobile, seluruh aturan bisnis di Service & SQLite tetap bisa dipakai ulang tanpa dirombak.",
+        "Pembicara: Yuken.\nPoin fokus: Pemisahan UI dari Service dan DB membuat aturan bisnis dan SQLite tetap dapat dipakai ulang jika tampilan diganti.",
     )
 
     # ------------------------------------------------------------------
@@ -626,7 +626,7 @@ conn.execute("PRAGMA journal_mode = WAL")""",
     )
     add_notes(
         s4,
-        "Pembicara: Yuken.\nUmpan dosen: 'Kenapa pakai SQLite3 WAL bukan MySQL?' & 'Apa fungsi UNIQUE dan CHECK di tabel?'",
+        "Pembicara: Yuken.\nPoin fokus: Alasan pemilihan SQLite3 mode WAL (ringan, tanpa server) serta peran batasan UNIQUE dan CHECK pada skema tabel.",
     )
 
     # ------------------------------------------------------------------
@@ -698,7 +698,7 @@ conn.execute("INSERT INTO riwayat_transaksi (...) VALUES (?, ...)", ...)""",
     )
     add_notes(
         s5,
-        "Pembicara: Yuken.\nUmpan dosen: 'Kalau harga jual dinaikkan hari ini, laporan laba kemarin ikut berubah?' & 'Kalau barang dihapus, riwayatnya hilang?'",
+        "Pembicara: Yuken.\nPoin fokus: Snapshot harga dan ON DELETE SET NULL menjaga laporan laba serta histori lama tetap akurat saat harga berubah atau barang dihapus.",
     )
 
     # ------------------------------------------------------------------
@@ -761,7 +761,7 @@ conn.execute("INSERT INTO riwayat_transaksi (...) VALUES (?, ...)", ...)""",
     )
     add_notes(
         s6,
-        "Pembicara: Yuken.\nUmpan dosen: 'Apa bedanya hash dan enkripsi?' & 'Apakah Karyawan bisa memanggil fungsi hapus dari backend?' (ditolak PermissionError di auth_service.py).",
+        "Pembicara: Yuken.\nPoin fokus: Perbedaan hash satu arah PBKDF2 vs enkripsi, serta penegakan izin RBAC di backend (PermissionError di auth_service.py).",
     )
 
     # ------------------------------------------------------------------
@@ -834,7 +834,7 @@ for barang_id, qty in item_valid:
     )
     add_notes(
         s7,
-        "Pembicara: Yuken.\nUmpan dosen: 'Apa bedanya commit() dan rollback()?' & 'Bagaimana kalau di Mutasi Sekaligus ada 5 barang dan barang ke-4 gagal?'",
+        "Pembicara: Yuken.\nPoin fokus: Mekanisme commit()/rollback() pada catat_mutasi dan validasi All-or-Nothing di transaksi_mutasi_massal.",
     )
 
     # ------------------------------------------------------------------
@@ -901,7 +901,7 @@ for barang_id, qty in item_valid:
     )
     add_notes(
         s8,
-        "Pembicara: Yuken.\nUmpan dosen: 'Kenapa DB tidak disimpan di _MEIPASS?' & 'Kenapa log dibatasi RotatingFileHandler?'",
+        "Pembicara: Yuken.\nPoin fokus: Penyimpanan DB permanen di luar _MEIPASS dan pembatasan ukuran log dengan RotatingFileHandler.",
     )
 
     # ------------------------------------------------------------------
@@ -938,7 +938,7 @@ for barang_id, qty in item_valid:
     )
     add_notes(
         s9,
-        "Pembicara: Mahardika.\nUmpan dosen: 'Kenapa pakai Tkinter, bukan web/Electron?' & 'Bagaimana pergantian tema gelap/terang bekerja tanpa restart?'",
+        "Pembicara: Mahardika.\nPoin fokus: Pemilihan Tkinter native ringan dan pergantian tema Light/Dark secara dinamis dari theme.py.",
     )
 
     # ------------------------------------------------------------------
@@ -975,7 +975,7 @@ for barang_id, qty in item_valid:
     )
     add_notes(
         s10,
-        "Pembicara: Mahardika.\nUmpan dosen: 'Kalau Karyawan login, apa saja yang tidak bisa dilihat di UI?'",
+        "Pembicara: Mahardika.\nPoin fokus: Elemen UI yang disembunyikan atau dikunci pada peran Karyawan (harga beli, nilai modal, dan menu manajemen).",
     )
 
     # ------------------------------------------------------------------
@@ -1025,7 +1025,7 @@ for barang_id, qty in item_valid:
     )
     add_notes(
         s11,
-        "Pembicara: Mahardika.\nUmpan dosen: 'Bagaimana mencegah user mengetik huruf di kolom angka?' & 'Bagaimana biar tambah barang tidak buka-tutup dialog terus?'",
+        "Pembicara: Mahardika.\nPoin fokus: Validasi input angka real-time di dialog dan alur cepat Simpan & Tambah Lagi.",
     )
 
     # ------------------------------------------------------------------
@@ -1079,7 +1079,7 @@ for barang_id, qty in item_valid:
     )
     add_notes(
         s12,
-        "Pembicara: Mahardika.\nUmpan dosen: 'Kalau mau input masuk/keluar 10 barang sekaligus gimana?' -> Tunjukkan tombol Mutasi Sekaligus & shortcut Ctrl+M.",
+        "Pembicara: Mahardika.\nPoin fokus: Demonstrasi tombol Mutasi Sekaligus dan pintasan Ctrl+M untuk memproses banyak barang sekaligus.",
     )
 
     # ------------------------------------------------------------------
@@ -1229,7 +1229,7 @@ laba_keluar        = nilai_keluar_jual - nilai_keluar_modal""",
     )
     add_notes(
         s14,
-        "Pembicara: Renkyna.\nUmpan dosen: 'Apa bedanya Proyeksi Laba dengan Margin Keluar?' -> Proyeksi Laba adalah potensi dari sisa stok yang belum terjual; Margin Keluar adalah realisasi dari mutasi keluar yang sudah tercatat.",
+        "Pembicara: Renkyna.\nPoin fokus: Perbedaan Proyeksi Laba (potensi sisa stok) dan Margin Keluar (realisasi mutasi keluar tercatat).",
     )
 
     # ------------------------------------------------------------------
@@ -1299,7 +1299,7 @@ laba_keluar        = nilai_keluar_jual - nilai_keluar_modal""",
     )
     add_notes(
         s15,
-        "Pembicara: Renkyna.\nUmpan dosen: 'Kenapa Rata-rata Harga Beli memakai Total Modal / Total Unit, bukan mean biasa?' -> Agar mencerminkan bobot jumlah unit tiap barang secara akurat.",
+        "Pembicara: Renkyna.\nPoin fokus: Perhitungan Rata-rata Harga Beli tertimbang per unit (Total Modal / Total Unit) agar mencerminkan bobot jumlah stok.",
     )
 
     # ------------------------------------------------------------------
@@ -1359,7 +1359,7 @@ if teks[0] in ("=", "+", "-", "@", "\\t", "\\r"):
     )
     add_notes(
         s16,
-        "Pembicara: Renkyna.\nUmpan dosen: 'Apa fungsi _sanitasi_sel_csv?' & 'Bagaimana kalau di tengah file impor CSV ada 1 baris yang error?'",
+        "Pembicara: Renkyna.\nPoin fokus: Proteksi _sanitasi_sel_csv anti formula injection dan penanganan baris bermasalah saat impor CSV.",
     )
 
     # ------------------------------------------------------------------
