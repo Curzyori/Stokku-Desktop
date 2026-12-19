@@ -936,41 +936,6 @@ class StokkuApp:
         else:
             messagebox.showerror("Ekspor Gagal", pesan, parent=self.root)
 
-    # [UI][CSV] Tombol 'Impor CSV'
-    # CATATAN: method ini dan _unduh_template_csv DITULIS DUA KALI di file ini
-    # (lihat di bawah). Python memakai versi kedua; isinya identik.
-    def _impor_csv_barang(self) -> None:
-        path = filedialog.askopenfilename(
-            parent=self.root,
-            title="Pilih Berkas CSV Produk untuk Diimpor",
-            filetypes=[("Berkas CSV", "*.csv")],
-        )
-        if not path:
-            return
-        sukses, pesan = self.stok_service.impor_csv_barang(self.role_aktif, path)
-        self.segarkan_semua()
-        if sukses:
-            messagebox.showinfo("Impor CSV", pesan, parent=self.root)
-        else:
-            messagebox.showerror("Impor CSV Gagal", pesan, parent=self.root)
-
-    # [UI][CSV] Tombol 'Template CSV' (versi pertama, tertimpa versi di bawah)
-    def _unduh_template_csv(self) -> None:
-        path = filedialog.asksaveasfilename(
-            parent=self.root,
-            title="Simpan Template CSV Impor Produk",
-            defaultextension=".csv",
-            initialfile="template_impor_stokku.csv",
-            filetypes=[("Berkas CSV", "*.csv")],
-        )
-        if not path:
-            return
-        sukses, pesan = self.stok_service.buat_template_csv(self.role_aktif, path)
-        if sukses:
-            messagebox.showinfo("Template CSV", pesan, parent=self.root)
-        else:
-            messagebox.showerror("Gagal Menyimpan Template", pesan, parent=self.root)
-
     # [UI][LAPORAN][CSV] Tombol 'Ekspor Mutasi (CSV)', mengikuti filter riwayat yang aktif
     def _ekspor_csv_mutasi(self) -> None:
         path = filedialog.asksaveasfilename(

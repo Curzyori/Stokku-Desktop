@@ -30,10 +30,10 @@ Kalau dosen bertanya "di baris berapa?", cari topiknya di sini lalu buka `file:b
 - **Rumus nilai modal / aset gudang**: `app/reports/pandas_reporter.py:152`, `app/reports/pandas_reporter.py:189`, `app/reports/pandas_reporter.py:260`, `app/services/stok_service.py:72`, `app/ui/main_window.py:856`, `progress_p7/engine_stok.py:44`, `progress_p7/laporan_pandas.py:78`, `progress_p7/main_p7.py:71`, `progress_p7/test_skenario.py:217`
 - **Rumus omzet & laba**: `app/reports/pandas_reporter.py:154`, `app/reports/pandas_reporter.py:156`, `app/reports/pandas_reporter.py:260`, `progress_p7/laporan_pandas.py:80`, `progress_p7/laporan_pandas.py:82`
 - **Status KRITIS / AMAN**: `app/services/stok_service.py:42`, `progress_p7/display_cli.py:20`, `progress_p7/engine_stok.py:23`, `progress_p7/engine_stok.py:57`
-- **Login, PIN & hak akses Owner/Karyawan**: `app/database/db_manager.py:50`, `app/database/db_manager.py:63`, `app/database/db_manager.py:570`, `app/database/db_manager.py:581`, `app/services/auth_service.py:44`, `app/services/auth_service.py:71`, `app/services/auth_service.py:92`, `app/services/auth_service.py:108`, `app/services/auth_service.py:151`, `app/services/auth_service.py:166`, `app/services/auth_service.py:176`, `app/services/auth_service.py:187`, `app/services/stok_service.py:101`, `app/services/stok_service.py:128`, `app/services/stok_service.py:344`, `app/services/validator.py:169`, `app/services/validator.py:178`, `app/ui/login_dialog.py:37`, `app/ui/login_dialog.py:196`, `app/ui/login_dialog.py:215`, `app/ui/login_dialog.py:334`, `app/ui/main_window.py:484`, `app/ui/main_window.py:609`, `app/ui/main_window.py:620`, `app/ui/main_window.py:1136`, `app/ui/main_window.py:1140`, `app/ui/main_window.py:1171`, `app/ui/table_view.py:42`, `app/ui/table_view.py:55`, `app/ui/table_view.py:123`
+- **Login, PIN & hak akses Owner/Karyawan**: `app/database/db_manager.py:50`, `app/database/db_manager.py:63`, `app/database/db_manager.py:570`, `app/database/db_manager.py:581`, `app/services/auth_service.py:44`, `app/services/auth_service.py:71`, `app/services/auth_service.py:92`, `app/services/auth_service.py:108`, `app/services/auth_service.py:151`, `app/services/auth_service.py:166`, `app/services/auth_service.py:176`, `app/services/auth_service.py:187`, `app/services/stok_service.py:101`, `app/services/stok_service.py:128`, `app/services/stok_service.py:344`, `app/services/validator.py:169`, `app/services/validator.py:178`, `app/ui/login_dialog.py:37`, `app/ui/login_dialog.py:196`, `app/ui/login_dialog.py:215`, `app/ui/login_dialog.py:334`, `app/ui/main_window.py:484`, `app/ui/main_window.py:609`, `app/ui/main_window.py:620`, `app/ui/main_window.py:1101`, `app/ui/main_window.py:1105`, `app/ui/main_window.py:1136`, `app/ui/table_view.py:42`, `app/ui/table_view.py:55`, `app/ui/table_view.py:123`
 - **Transaksi barang masuk/keluar**: `app/database/db_manager.py:450`, `app/database/db_manager.py:550`, `app/services/stok_service.py:189`, `app/services/stok_service.py:223`, `app/services/stok_service.py:266`, `app/services/stok_service.py:344`, `app/services/validator.py:156`, `app/ui/dialogs.py:408`, `app/ui/dialogs.py:542`, `app/ui/dialogs.py:558`, `app/ui/dialogs.py:710`, `app/ui/dialogs.py:950`, `app/ui/main_window.py:375`, `app/ui/main_window.py:735`, `app/ui/main_window.py:886`, `app/ui/main_window.py:906`, `app/ui/table_view.py:196`, `app/ui/table_view.py:251`, `progress_p7/display_cli.py:98`, `progress_p7/engine_stok.py:153`, `progress_p7/engine_stok.py:193`, `progress_p7/laporan_pandas.py:106`, `progress_p7/laporan_pandas.py:165`, `progress_p7/main_p7.py:78`, `progress_p7/main_p7.py:181`, `progress_p7/main_p7.py:209`, `progress_p7/validasi.py:56`
 - **Database (tabel & SQL)**: `app/database/db_manager.py:37`, `app/database/db_manager.py:89`, `app/database/db_manager.py:94`, `app/database/db_manager.py:104`, `app/database/db_manager.py:124`, `app/database/db_manager.py:282`, `app/database/db_manager.py:301`, `app/database/db_manager.py:308`, `app/database/db_manager.py:320`, `app/database/db_manager.py:391`, `app/database/db_manager.py:429`, `app/database/db_manager.py:450`, `app/database/db_manager.py:550`, `app/database/db_manager.py:570`, `app/database/db_manager.py:581`, `app/database/db_manager.py:600`, `app/database/db_manager.py:611`, `app/database/db_manager.py:624`, `app/database/db_manager.py:632`, `app/database/db_manager.py:648`, `app/database/db_manager.py:665`
-- **Laporan pandas (P07)**: `app/reports/pandas_reporter.py:28`, `app/reports/pandas_reporter.py:38`, `app/reports/pandas_reporter.py:56`, `app/reports/pandas_reporter.py:74`, `app/reports/pandas_reporter.py:94`, `app/reports/pandas_reporter.py:110`, `app/reports/pandas_reporter.py:126`, `app/reports/pandas_reporter.py:165`, `app/reports/pandas_reporter.py:201`, `app/reports/pandas_reporter.py:248`, `app/reports/pandas_reporter.py:303`, `app/reports/pandas_reporter.py:318`, `app/reports/pandas_reporter.py:331`, `app/ui/main_window.py:407`, `app/ui/main_window.py:757`, `app/ui/main_window.py:923`, `app/ui/main_window.py:975`, `progress_p7/laporan_pandas.py:21`, `progress_p7/laporan_pandas.py:30`, `progress_p7/laporan_pandas.py:48`, `progress_p7/laporan_pandas.py:106`, `progress_p7/laporan_pandas.py:142`, `progress_p7/laporan_pandas.py:165`, `progress_p7/laporan_pandas.py:181`, `progress_p7/laporan_pandas.py:226`, `progress_p7/laporan_pandas.py:255`, `progress_p7/laporan_pandas.py:279`, `progress_p7/laporan_pandas.py:306`, `progress_p7/main_p7.py:237`
+- **Laporan pandas (P07)**: `app/reports/pandas_reporter.py:28`, `app/reports/pandas_reporter.py:38`, `app/reports/pandas_reporter.py:56`, `app/reports/pandas_reporter.py:74`, `app/reports/pandas_reporter.py:94`, `app/reports/pandas_reporter.py:110`, `app/reports/pandas_reporter.py:126`, `app/reports/pandas_reporter.py:165`, `app/reports/pandas_reporter.py:201`, `app/reports/pandas_reporter.py:248`, `app/reports/pandas_reporter.py:303`, `app/reports/pandas_reporter.py:318`, `app/reports/pandas_reporter.py:331`, `app/ui/main_window.py:407`, `app/ui/main_window.py:757`, `app/ui/main_window.py:923`, `app/ui/main_window.py:940`, `progress_p7/laporan_pandas.py:21`, `progress_p7/laporan_pandas.py:30`, `progress_p7/laporan_pandas.py:48`, `progress_p7/laporan_pandas.py:106`, `progress_p7/laporan_pandas.py:142`, `progress_p7/laporan_pandas.py:165`, `progress_p7/laporan_pandas.py:181`, `progress_p7/laporan_pandas.py:226`, `progress_p7/laporan_pandas.py:255`, `progress_p7/laporan_pandas.py:279`, `progress_p7/laporan_pandas.py:306`, `progress_p7/main_p7.py:237`
 - **Menu (CLI terminal & sidebar GUI)**: `app/ui/main_window.py:138`, `app/ui/main_window.py:484`, `app/ui/main_window.py:518`, `main.py:8`, `progress_p7/laporan_pandas.py:306`, `progress_p7/main_p7.py:47`, `progress_p7/main_p7.py:78`, `progress_p7/main_p7.py:104`, `progress_p7/main_p7.py:181`, `progress_p7/main_p7.py:209`, `progress_p7/main_p7.py:237`, `progress_p7/main_p7.py:257`
 - **Pengujian otomatis 7 kasus**: `progress_p7/test_skenario.py:29`, `progress_p7/test_skenario.py:45`, `progress_p7/test_skenario.py:63`, `progress_p7/test_skenario.py:107`, `progress_p7/test_skenario.py:133`, `progress_p7/test_skenario.py:159`, `progress_p7/test_skenario.py:191`, `progress_p7/test_skenario.py:217`
 
@@ -147,16 +147,12 @@ Kalau dosen bertanya "di baris berapa?", cari topiknya di sini lalu buka `file:b
 | 266 | `[MUTASI][VALIDASI]` | Transaksi MASSAL (banyak barang sekaligus) |
 | 344 | `[MUTASI][LOGIN/ROLE]` | Ambil riwayat transaksi masuk/keluar |
 | 353 | `[BACKUP]` | Cadangkan (backup) database ke file lain (KHUSUS OWNER) |
-| 367 | `[PROFIL]` | Ambil nama gudang & nama pemilik |
-| 372 | `[PROFIL]` | Ubah nama gudang & pemilik (KHUSUS OWNER), maksimal 80 karakter |
-| 387 | `[CSV]` | Buat file contoh (template) CSV untuk impor barang massal (KHUSUS OWNER) |
-| 418 | `[CSV]` | Impor banyak barang dari file CSV (lihat penjelasan lengkap di versi kedua di bawah) |
-| 494 | `[BACKUP]` | Pulihkan (restore) database dari file cadangan (KHUSUS OWNER) |
-| 505 | `[PROFIL]` | Ambil nama gudang & nama pemilik (versi yang AKTIF dipakai) |
-| 511 | `[PROFIL]` | Ubah nama gudang & nama pemilik (KHUSUS OWNER) - versi AKTIF |
-| 528 | `[CSV]` | Buat file template CSV (KHUSUS OWNER) - versi AKTIF |
-| 569 | `[CSV][VALIDASI]` | Impor barang massal dari file CSV (KHUSUS OWNER) - versi AKTIF |
-| 629 | `[KEUANGAN]` | Deteksi potensi rugi: harga jual lebih murah dari harga beli |
+| 365 | `[BACKUP]` | Pulihkan (restore) database dari file cadangan (KHUSUS OWNER) |
+| 376 | `[PROFIL]` | Ambil nama gudang & nama pemilik |
+| 382 | `[PROFIL]` | Ubah nama gudang & nama pemilik (KHUSUS OWNER) |
+| 399 | `[CSV]` | Buat file template CSV (KHUSUS OWNER) - versi AKTIF |
+| 440 | `[CSV][VALIDASI]` | Impor barang massal dari file CSV (KHUSUS OWNER) - versi AKTIF |
+| 500 | `[KEUANGAN]` | Deteksi potensi rugi: harga jual lebih murah dari harga beli |
 
 ### `app/services/validator.py` - Fase 2 (UAS, desktop + SQLite)
 
@@ -258,20 +254,18 @@ Kalau dosen bertanya "di baris berapa?", cari topiknya di sini lalu buka `file:b
 | 886 | `[UI][MUTASI]` | Buka form Barang Masuk / Keluar untuk barang yang dipilih di tabel |
 | 906 | `[UI][MUTASI]` | Buka form Mutasi Sekaligus (ditolak jika belum ada barang) |
 | 923 | `[UI][LAPORAN][CSV]` | Tombol 'Ekspor Stok (CSV)': pilih lokasi simpan, lalu ekspor |
-| 942 | `[UI][CSV]` | Tombol 'Impor CSV' |
-| 958 | `[UI][CSV]` | Tombol 'Template CSV' (versi pertama, tertimpa versi di bawah) |
-| 975 | `[UI][LAPORAN][CSV]` | Tombol 'Ekspor Mutasi (CSV)', mengikuti filter riwayat yang aktif |
-| 994 | `[UI][CSV]` | Tombol 'Impor CSV' (versi AKTIF): pilih file, impor, lalu refresh layar |
-| 1010 | `[UI][CSV]` | Tombol 'Template CSV' (versi AKTIF): simpan file contoh CSV |
-| 1027 | `[UI][BACKUP]` | Tombol 'Backup DB': pilih lokasi simpan file cadangan .db |
-| 1046 | `[UI][BACKUP]` | Tombol 'Restore DB': pilih file cadangan, konfirmasi |
-| 1072 | `[LOG][P10-Eksepsi]` | Penangkap error di tampilan: catat ke file log |
-| 1088 | `[UI]` | PINTASAN KEYBOARD: |
-| 1126 | `[UI][PROFIL]` | Buka form Profil Gudang |
-| 1136 | `[UI][LOGIN/ROLE]` | Buka form Ubah PIN |
-| 1140 | `[UI][LOGIN/ROLE]` | Tombol 'Ganti Akun': munculkan login lagi, lalu terapkan peran baru |
-| 1150 | `[UI]` | Supaya Ctrl+C di terminal bisa menutup aplikasi dengan rapi. |
-| 1171 | `[UI][LOGIN/ROLE]` | TITIK MULAI APLIKASI (dipanggil dari main.py): |
+| 940 | `[UI][LAPORAN][CSV]` | Tombol 'Ekspor Mutasi (CSV)', mengikuti filter riwayat yang aktif |
+| 959 | `[UI][CSV]` | Tombol 'Impor CSV' (versi AKTIF): pilih file, impor, lalu refresh layar |
+| 975 | `[UI][CSV]` | Tombol 'Template CSV' (versi AKTIF): simpan file contoh CSV |
+| 992 | `[UI][BACKUP]` | Tombol 'Backup DB': pilih lokasi simpan file cadangan .db |
+| 1011 | `[UI][BACKUP]` | Tombol 'Restore DB': pilih file cadangan, konfirmasi |
+| 1037 | `[LOG][P10-Eksepsi]` | Penangkap error di tampilan: catat ke file log |
+| 1053 | `[UI]` | PINTASAN KEYBOARD: |
+| 1091 | `[UI][PROFIL]` | Buka form Profil Gudang |
+| 1101 | `[UI][LOGIN/ROLE]` | Buka form Ubah PIN |
+| 1105 | `[UI][LOGIN/ROLE]` | Tombol 'Ganti Akun': munculkan login lagi, lalu terapkan peran baru |
+| 1115 | `[UI]` | Supaya Ctrl+C di terminal bisa menutup aplikasi dengan rapi. |
+| 1136 | `[UI][LOGIN/ROLE]` | TITIK MULAI APLIKASI (dipanggil dari main.py): |
 
 ### `app/ui/table_view.py` - Fase 2 (UAS, desktop + SQLite)
 
