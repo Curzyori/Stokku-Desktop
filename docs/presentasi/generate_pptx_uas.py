@@ -1233,24 +1233,24 @@ laba_keluar        = nilai_keluar_jual - nilai_keluar_modal""",
     )
 
     # ------------------------------------------------------------------
-    # SLIDE 15 (RENKYNA 2): REKAP KATEGORI PANDAS GROUPBY
+    # SLIDE 15 (RENKYNA 2): REKAP KATEGORI PANDAS GROUPBY + CARA HITUNG
     # ------------------------------------------------------------------
     s15 = prs.slides.add_slide(blank)
     set_bg(s15)
     add_header(
         s15,
         "LAPORAN & KEUANGAN",
-        "Rekapitulasi Kategori Pandas groupby (7 Kolom)",
-        "Agregasi nilai modal, estimasi omzet, potensi laba, dan rata-rata tertimbang per kategori",
+        "Rekapitulasi Kategori Pandas groupby & Cara Hitung",
+        "Data asli aplikasi (ATK01 sisa 13, ATK02 sisa 4, KRT01 sisa 10) beserta rumus perhitungannya",
         15,
     )
-    add_card(s15, 0.55, 1.48, 12.23, 3.0, "Contoh Keluaran Tabel Rekapitulasi di UI Laporan")
+    add_card(s15, 0.55, 1.48, 12.23, 2.72, "Keluaran Tabel Rekapitulasi di UI Laporan (Data Asli)")
     add_table(
         s15,
         0.78,
-        2.02,
+        1.98,
         11.77,
-        2.2,
+        2.0,
         [
             "Kategori",
             "Jumlah SKU",
@@ -1261,45 +1261,47 @@ laba_keluar        = nilai_keluar_jual - nilai_keluar_modal""",
             "Rata-rata Harga Beli",
         ],
         [
-            ["ATK", "2", "19", "Rp 62.500", "Rp 89.000", "Rp 26.500", "Rp 3.289"],
+            ["ATK", "2", "17", "Rp 55.500", "Rp 79.000", "Rp 23.500", "Rp 3.265"],
             ["Kertas", "1", "10", "Rp 420.000", "Rp 480.000", "Rp 60.000", "Rp 42.000"],
         ],
         col_widths=[1.4, 1.25, 1.25, 2.0, 1.9, 1.8, 2.17],
         font_size=12,
     )
 
-    add_card(s15, 0.55, 4.72, 6.0, 2.1, "Rumus Rata-rata Harga Beli Tertimbang")
+    add_card(s15, 0.55, 4.4, 6.05, 2.45, "Cara Hitung Kategori ATK (2 SKU, 17 Unit)")
     add_bullets(
         s15,
         0.78,
-        5.25,
-        5.55,
-        1.45,
+        4.92,
+        5.6,
+        1.85,
         [
-            ("Tertimbang per Unit", "Dihitung dari Total Nilai Modal / Total Unit (misal Rp 62.500 / 19 = Rp 3.289), bukan rata-rata aritmetik SKU biasa."),
-            ("Fallback Aman Nol Unit", "Jika Total Unit kategori = 0, otomatis memakai rata-rata harga beli SKU agar tidak ZeroDivisionError."),
+            ("ATK01 (13 Pcs)", "Modal = 13 x 3.500 = Rp 45.500  |  Omzet = 13 x 5.000 = Rp 65.000."),
+            ("ATK02 (4 Pcs)", "Modal = 4 x 2.500 = Rp 10.000  |  Omzet = 4 x 3.500 = Rp 14.000."),
+            ("Total ATK", "Modal = Rp 55.500 | Omzet = Rp 79.000 | Laba = 79.000 - 55.500 = Rp 23.500."),
         ],
-        font_size=12,
-        space_after=8,
+        font_size=11,
+        space_after=6,
     )
 
-    add_card(s15, 6.8, 4.72, 5.98, 2.1, "Fungsi Pandas yang Digunakan")
+    add_card(s15, 6.8, 4.4, 5.98, 2.45, "Rata-rata Tertimbang & Total Gudang")
     add_bullets(
         s15,
         7.03,
-        5.25,
+        4.92,
         5.52,
-        1.45,
+        1.85,
         [
-            ("DataFrame & GroupBy", "df.groupby('Kategori', as_index=False).agg(...) untuk agregasi sum dan count."),
-            ("Degradasi Aman", "cek_ketersediaan_pandas() memastikan aplikasi tetap jalan normal walau pandas belum terpasang."),
+            ("Rata-rata Harga Beli ATK", "Total Modal / Total Unit = Rp 55.500 / 17 = Rp 3.265 (fallback mean jika stok 0)."),
+            ("Kertas (10 Rim)", "Modal 10 x 42.000 = Rp 420.000 | Omzet 10 x 48.000 = Rp 480.000 | Laba Rp 60.000."),
+            ("Total Gudang", "27 unit | Modal Rp 475.500 | Omzet Rp 559.000 | Proyeksi Laba Rp 83.500."),
         ],
-        font_size=12,
-        space_after=8,
+        font_size=11,
+        space_after=6,
     )
     add_notes(
         s15,
-        "Pembicara: Renkyna.\nPoin fokus: Perhitungan Rata-rata Harga Beli tertimbang per unit (Total Modal / Total Unit) agar mencerminkan bobot jumlah stok.",
+        "Pembicara: Renkyna.\nPoin fokus: Perhitungan Rata-rata Harga Beli tertimbang per unit (Total Modal / Total Unit) agar mencerminkan bobot jumlah stok, serta penjumlahan dari data asli tiap produk.",
     )
 
     # ------------------------------------------------------------------
